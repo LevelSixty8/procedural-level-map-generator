@@ -1,0 +1,30 @@
+name: Build and validate prototype
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build
+        run: dotnet build ConsoleApp/DirectiveZero.MapConsole.csproj --configuration Release
+      - name: Run acceptance checks
+        run: dotnet run --project ConsoleApp --configuration Release --no-build -- check
+      - name: Check JSON and JavaScript
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for path in Path("ConsoleApp/Fixtures").glob("*.json"):
+              json.loads(path.read_text())
+          PY
+          node --check ConsoleApp/Viewer/map.js
+          node --check ConsoleApp/Viewer/security-game.js

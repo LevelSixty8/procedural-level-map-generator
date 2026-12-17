@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Security</title><link rel="stylesheet" href="/security-game.css">
+<script src="/security-game.js"></script></head><body>
+<section id="tower-skimmer-verified-routing" aria-label="File Skimming playtest">
+  <style>
+    #tower-skimmer-verified-routing [hidden] { display: none !important; }
+    #tower-skimmer-verified-routing .fs-panel { display: grid; }
+    #tower-skimmer-verified-routing .fs-play, #tower-skimmer-verified-routing .fs-failure { grid-area: 1 / 1; min-inline-size: 0; }
+    #tower-skimmer-verified-routing .fs-play[inert] { visibility: hidden; }
+    #tower-skimmer-verified-routing .fs-failure { display: grid; place-items: center; }
+    #tower-skimmer-verified-routing .fs-symbol { transform: scale(5); font-variant-emoji: text; }
+    #tower-skimmer-verified-routing h2 { margin: 0; }
+    #tower-skimmer-verified-routing .fs-heading { justify-content: space-between; gap: 0.5rem; }
+    #tower-skimmer-verified-routing .fs-progress { margin: 0.4rem 0 0.65rem; }
+    #tower-skimmer-verified-routing .fs-settings { gap: 0.55rem 0.85rem; align-items: end; margin-bottom: 0.55rem; }
+    #tower-skimmer-verified-routing .fs-section { flex: 1 1 9rem; }
+    #tower-skimmer-verified-routing .fs-seed { inline-size: 7.75rem; }
+    #tower-skimmer-verified-routing .fs-options { margin-bottom: 0.65rem; }
+    #tower-skimmer-verified-routing .fs-rule { margin: 0 0 0.55rem; font-weight: 500; }
+    #tower-skimmer-verified-routing .fs-queue {
+      padding: 0;
+      margin: 0.35rem 0 0.6rem;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.35rem;
+      min-block-size: 2em;
+    }
+    #tower-skimmer-verified-routing .fs-item {
+      padding: 0.12rem 0.2rem;
+      border: 1px solid var(--border);
+      border-radius: 0.2rem;
+      text-align: center;
+    }
+    #tower-skimmer-verified-routing .fs-item[data-empty] { color: var(--muted-foreground); border-style: dashed; }
+    #tower-skimmer-verified-routing .fs-route { font-weight: 500; }
+    #tower-skimmer-verified-routing .fs-head {
+      min-block-size: 6.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.8rem;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1rem;
+      gap: 0.75rem 1.2rem;
+      background: var(--muted);
+      border-inline-start: 3px solid var(--foreground);
+    }
+    #tower-skimmer-verified-routing .fs-head [data-file] {
+      display: block; flex: 1 1 100%;
+      font-size: clamp(1.4rem, 3vw, 1.85rem);
+      font-weight: 750; line-height: 1.2; overflow-wrap: anywhere;
+    }
+    #tower-skimmer-verified-routing .fs-head [data-signature],
+    #tower-skimmer-verified-routing .fs-head [data-file-route] {
+      font-size: 1rem; font-weight: 650; padding: 0.25rem 0.55rem;
+      border: 1px solid var(--border); border-radius: 0.3rem;
+    }
+    #tower-skimmer-verified-routing .fs-panel { font-size: 1.07rem; }
+    #tower-skimmer-verified-routing [data-intake]:not([hidden]) { min-block-size: 410px; }
+    #tower-skimmer-verified-routing .fs-controls { gap: 0.75rem; }
+    #tower-skimmer-verified-routing .fs-controls .btn {
+      min-block-size: 47px; padding: 0.6rem 1.1rem; font-size: 1.02rem;
+    }
+    #tower-skimmer-verified-routing .fs-queue { min-block-size: 2.6rem; font-size: 1rem; }
+    #tower-skimmer-verified-routing .fs-item { padding: 0.4rem 0.5rem; }
+    #tower-skimmer-verified-routing .fs-rule { font-size: 1.08rem; line-height: 1.55; }
+    #tower-skimmer-verified-routing .fs-status { margin: 0 0 0.6rem; min-block-size: 1.5em; }
+    #tower-skimmer-verified-routing .fs-briefing-details { margin: 0 0 0.7rem; }
+    #tower-skimmer-verified-routing .fs-test-option { margin-bottom: 0.65rem; }
+    #tower-skimmer-verified-routing [data-feed][data-warning="true"] { color: var(--destructive); font-weight: 500; }
+  </style>
+  <div class="card fs-panel">
+    <div class="fs-play" data-play>
+      <h2>File Skimming</h2>
+      <div data-briefing>
+        <form class="viz-row fs-settings" data-settings>
+          <div class="fs-section">
+            <label class="form-label" for="fsv-tower-section">Tower section</label>
+            <select class="form-select" id="fsv-tower-section" data-section>
+              <option value="krateros">Krateros</option>
+              <option value="sophos">Sophos</option>
+              <option value="dolomedes">Dolomedes</option>
+              <option value="mee-maw">Mee Maw</option>
+            </select>
+          </div>
+          <div class="fs-seed">
+            <label class="form-label" for="fsv-seed">Seed</label>
+            <input class="form-control" id="fsv-seed" type="number" min="0" max="4294967295" step="1"
+              value="42" required data-seed>
+          </div>
+          <button class="btn" type="submit">Apply seed</button>
+          <button class="btn" type="button" data-next-seed>Next seed</button>
+        </form>
+        <div class="viz-row fs-heading fs-options">
+          <div class="viz-row fs-controls" role="group" aria-label="Difficulty">
+            <button class="btn" type="button" data-standard aria-pressed="true">Standard</button>
+            <button class="btn" type="button" data-hard aria-pressed="false">Hard</button>
+          </div>
+          <span class="text-small tabular-nums" data-current-seed>Active seed 42</span>
+        </div>
+        <p class="fs-rule" data-briefing-rule role="status">Accept signed files with (A). Reject blocked files with (R).</p>
+        <p class="text-small fs-briefing-details" data-briefing-details>Accept 6 files to clear.</p>
+        <label class="form-check fs-test-option">
+          <input class="form-check-input" type="checkbox" data-routing-feedback>
+          <span>Show routing feedback (playtest)</span>
+        </label>
+        <button class="btn btn-primary" type="button" data-start>Confirm and start</button>
+      </div>
+      <div data-intake hidden>
+        <div class="viz-row fs-heading text-small tabular-nums">
+          <span data-progress-text>0 of 6 files</span>
+          <span data-strikes>0 of 3 strikes</span>
+        </div>
+        <div class="progress fs-progress" role="progressbar" aria-label="Decode progress"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress>
+          <div class="progress-bar" style="width: 0%" data-bar></div>
+        </div>
+        <p class="fs-rule" data-rule>Accept signed files with (A). Reject blocked files with (R).</p>
+        <div class="viz-row fs-heading text-small">
+          <span data-queue-text>Queue 0 of 5</span>
+          <span class="tabular-nums" data-feed>Quick feed</span>
+        </div>
+        <ul class="fs-queue text-small tabular-nums" aria-label="Waiting files" data-queue></ul>
+        <div class="fs-head" tabindex="0" data-head aria-label="File at the intake">
+          <span data-file>Intake ready</span>
+          <span class="text-small fs-route" data-file-route></span>
+          <span class="text-small" data-signature></span>
+        </div>
+        <p class="text-small fs-status" role="status" data-status>Accept signed files with (A). Reject blocked files with (R).</p>
+        <div class="viz-row fs-controls" role="group" aria-label="Intake controls">
+          <button class="btn" type="button" data-ingest disabled>Accept (A)</button>
+          <button class="btn" type="button" data-flush disabled>Reject (R)</button>
+          <button class="btn btn-ghost" type="button" data-away hidden>Step away</button>
+          <button class="btn btn-ghost" type="button" data-back>End round</button>
+          <button class="btn btn-primary" type="button" data-replay hidden>Play again</button>
+        </div>
+      </div>
+    </div>
+    <div class="fs-failure text-destructive" data-failure hidden>
+      <span class="fs-symbol" data-symbol aria-hidden="true"></span>
+    </div>
+  </div>
+  <span class="sr-only" role="status" data-alert></span>
+  <script>
+    (() => {
+      const root = document.getElementById("tower-skimmer-verified-routing");
+      const get = name => root.querySelector(`[data-${name}]`);
+      const play = get("play");
+      const start = get("start");
+      const briefing = get("briefing");
+      const intake = get("intake");
+      const back = get("back");
+      const replay = get("replay");
+      const ingest = get("ingest");
+      const flush = get("flush");
+      const away = get("away");
+      const section = get("section");
+      const seedInput = get("seed");
+      const standard = get("standard");
+      const hard = get("hard");
+      const head = get("head");
+      const status = get("status");
+      const feed = get("feed");
+      const routingFeedback = get("routing-feedback");
+      const rule = get("rule");
+      const queueList = get("queue");
+      const failure = get("failure");
+      const alert = get("alert");
+      const capacity = 5;
+      const maxSeed = 4294967295;
+      const symbols = ["✕", "☹︎", "…?"];
+      const profiles = {
+        krateros: {
+          standard: { files: 6, arrivals: [1130] },
+          hard: { files: 7, arrivals: [735] }
+        },
+        sophos: {
+          standard: { files: 6, arrivals: [1050] },
+          hard: { files: 7, arrivals: [650], routed: true, switches: [3] }
+        },
+        dolomedes: {
+          standard: { files: 7, arrivals: [960] },
+          hard: { files: 8, arrivals: [795, 275, 770, 275], routed: true, switches: [4] }
+        },
+        "mee-maw": {
+          standard: { files: 8, arrivals: [880] },
+          hard: { files: 9, arrivals: [670, 215, 715, 215], routed: true, switches: [3, 6] }
+        }
+      };
+      const fileNames = ["Access log", "Routing table", "Sensor record", "Service manifest",
+        "Transfer receipt", "Lift audit", "Power record", "Terminal log"];
+      const cue = "Accept signed files with (A). Reject blocked files with (R).";
+      let phase = "ready";
+      let hardMode = securityGame.hard;
+      let queue = [];
+      let seed = securityGame.seed;
+      let packet = [];
+      let fileRandom;
+      let arrivalRandom;
+      let credit = 0;
+      let strikes = 0;
+      let failures = 0;
+      let destinationIndex = 0;
+      let nextArrival = 0;
+      let feedTimer = null;
+      let feedDeadline = 0;
+      let feedAction = null;
+      let pausedFeed = null;
+      let jam = null;
+      let baseDelay = 0;
+      let arrivalInterval = 0;
+
+      function profile() {
+        return profiles[section.value][hardMode ? "hard" : "standard"];
+      }
+
+      function destination() {
+        if (!profile().routed) return undefined;
+        return (seed + destinationIndex) % 2 === 0 ? "Ops" : "Archive";
+      }
+
+      function seededRange(initialState) {
+        let state = initialState >>> 0;
+        return (min, max) => {
+          state = (state + 0x6d2b79f5) >>> 0;
+          let bits = Math.imul(state ^ (state >>> 15), 1 | state);
+          bits ^= bits + Math.imul(bits ^ (bits >>> 7), 61 | bits);
+          const unit = ((bits ^ (bits >>> 14)) >>> 0) / 4294967296;
+          return min + Math.floor(unit * (max - min + 1));
+        };
+      }
+
+      function file(signed, destination) {
+        return { name: fileNames[fileRandom(0, fileNames.length - 1)], signed, destination };
+      }
+
+      function enqueue() {
+        if (packet.length === 0) {
+          const blockedDestination = fileRandom(0, 1) === 0 ? "Ops" : "Archive";
+          // Each packet supplies a valid file for either destination.
+          packet = [file(true, "Ops"), file(true, "Archive"), file(false, blockedDestination)];
+          for (let i = packet.length - 1; i > 0; i -= 1) {
+            const other = fileRandom(0, i);
+            [packet[i], packet[other]] = [packet[other], packet[i]];
+          }
+        }
+        queue.push(packet.pop());
+      }
+
+      function paintFeed() {
+        const warning = jam === "warning";
+        feed.dataset.warning = String(warning && phase === "running");
+        if (warning) {
+          const remaining = phase === "away" ? pausedFeed.delay : Math.max(0, feedDeadline - performance.now());
+          const seconds = (Math.ceil(remaining / 100) / 10).toFixed(1);
+          feed.textContent = `${phase === "away" ? "Paused" : "Full"} · ${seconds} s`;
+        } else if (phase === "away") {
+          feed.textContent = "Feed paused";
+        } else if (jam === "held") {
+          feed.textContent = "Feed held";
+        } else if (queue.length === capacity - 1) {
+          feed.textContent = "Nearly full";
+        } else if (queue.length === capacity - 2) {
+          feed.textContent = "Feed slowing";
+        } else {
+          feed.textContent = profile().arrivals.length > 1 ? "Burst feed" : "Quick feed";
+        }
+      }
+
+      function paint() {
+        const { files, arrivals, switches } = profile();
+        const required = destination();
+        const percent = Math.round(credit / files * 100);
+        get("progress-text").textContent = `${credit} of ${files} files`;
+        get("progress").setAttribute("aria-valuenow", String(percent));
+        get("bar").style.width = `${percent}%`;
+        rule.textContent = required
+          ? `Accept signed files for ${required} with (A). Reject all others with (R).`
+          : "Accept signed files with (A). Reject blocked files with (R).";
+        briefing.hidden = phase !== "ready";
+        intake.hidden = phase === "ready";
+        if (phase === "ready") {
+          get("briefing-rule").textContent = rule.textContent;
+          const details = [`Accept ${files} files to clear.`];
+          if (switches) details.push(`The destination changes after ${switches.join(" and ")} accepted files.`);
+          if (arrivals.length > 1) details.push("Files can arrive in bursts.");
+          get("briefing-details").textContent = details.join(" ");
+        }
+        get("queue-text").textContent = `Queue ${queue.length} of ${capacity}`;
+        paintFeed();
+        get("strikes").textContent = `${strikes} of 3 strikes`;
+        const current = queue[0];
+        get("file").textContent = current?.name ?? "Intake ready";
+        get("signature").textContent = current ? current.signed ? "✓ Signed" : "× Blocked" : "";
+        get("file-route").textContent = required && current ? `For ${current.destination}` : "";
+        head.setAttribute("aria-label", current
+          ? `${current.name}, ${current.signed ? "signed" : "blocked"}${required ? `, for ${current.destination}` : ""}`
+          : "Intake ready");
+        queueList.replaceChildren();
+        for (let index = 1; index < capacity; index += 1) {
+          const file = queue[index];
+          const item = document.createElement("li");
+          item.className = "fs-item";
+          if (file) {
+            const label = file.signed ? "Signed" : "Blocked";
+            item.textContent = `${file.signed ? "✓" : "×"} ${required ? file.destination : label}`;
+            item.setAttribute("aria-label", required ? `${label} file for ${file.destination}` : `${label} file`);
+          } else {
+            item.dataset.empty = "";
+            item.setAttribute("aria-hidden", "true");
+            item.textContent = "–";
+          }
+          queueList.append(item);
+        }
+        ingest.disabled = flush.disabled = phase !== "running";
+        away.hidden = phase !== "running" && phase !== "away";
+        away.textContent = phase === "away" ? "Return to terminal" : "Step away";
+        back.hidden = phase === "cleared";
+        replay.hidden = phase !== "cleared";
+      }
+
+      function stopFeed() {
+        if (feedTimer !== null) clearTimeout(feedTimer);
+        feedTimer = null;
+        feedAction = null;
+      }
+
+      function tickFeed() {
+        feedTimer = null;
+        const remaining = Math.max(0, feedDeadline - performance.now());
+        if (remaining === 0) {
+          const action = feedAction;
+          feedAction = null;
+          action();
+          return;
+        }
+        if (jam === "warning") paintFeed();
+        feedTimer = setTimeout(tickFeed, jam === "warning" ? Math.min(100, remaining) : remaining);
+      }
+
+      function armFeed(action, delay) {
+        feedAction = action;
+        feedDeadline = performance.now() + delay;
+        feedTimer = setTimeout(tickFeed, jam === "warning" ? Math.min(100, delay) : delay);
+      }
+
+      function countStall() {
+        jam = "held";
+        strikes += 1;
+        if (strikes === 3) {
+          fail("Three strikes. Clearing the intake.");
+          return;
+        }
+        status.textContent = "Strike added. Sort a file to resume.";
+        paint();
+      }
+
+      function deliverFile() {
+        enqueue();
+        if (queue.length === capacity) {
+          jam = "warning";
+          status.textContent = "Sort a file to avoid a strike.";
+          armFeed(countStall, hardMode ? 2600 : 3200);
+        } else {
+          scheduleArrival();
+        }
+        paint();
+      }
+
+      function scheduleArrival() {
+        const arrivals = profile().arrivals;
+        const nominal = arrivals[nextArrival % arrivals.length];
+        const variation = Math.round(nominal * 0.08);
+        nextArrival += 1;
+        baseDelay = nominal + arrivalRandom(-variation, variation);
+        arrivalInterval = intervalForQueue();
+        armFeed(deliverFile, arrivalInterval);
+      }
+
+      function intervalForQueue() {
+        if (queue.length >= capacity - 1) return Math.max(1500, Math.round(baseDelay * 2.2));
+        if (queue.length === capacity - 2) return Math.max(650, Math.round(baseDelay * 1.4));
+        return baseDelay;
+      }
+
+      function updateArrivalPace() {
+        if (feedAction !== deliverFile) return;
+        const interval = intervalForQueue();
+        if (interval === arrivalInterval) return;
+        // Keep the pending file's progress when the queue thins.
+        const remaining = Math.max(0, feedDeadline - performance.now()) / arrivalInterval;
+        stopFeed();
+        arrivalInterval = interval;
+        armFeed(deliverFile, Math.ceil(remaining * interval));
+      }
+
+      function stepAway() {
+        if (phase === "running") {
+          pausedFeed = feedAction
+            ? { action: feedAction, delay: Math.max(0, feedDeadline - performance.now()) }
+            : null;
+          stopFeed();
+          phase = "away";
+          status.textContent = "Feed paused. Your queue and progress are held.";
+          paint();
+        } else if (phase === "away") {
+          phase = "running";
+          if (pausedFeed) armFeed(pausedFeed.action, pausedFeed.delay);
+          pausedFeed = null;
+          status.textContent = jam === "warning" ? "Sort a file to avoid a strike."
+            : jam === "held" ? "Sort a file to resume the feed." : cue;
+          paint();
+          head.focus();
+        }
+      }
+
+      function begin() {
+        phase = "running";
+        queue = [];
+        jam = pausedFeed = null;
+        nextArrival = 0;
+        enqueue();
+        enqueue();
+        status.textContent = cue;
+        paint();
+        head.focus();
+        scheduleArrival();
+      }
+
+      function fail(message) {
+        stopFeed();
+        phase = "failed";
+        play.inert = true;
+        failure.hidden = false;
+        get("symbol").textContent = symbols[failures % symbols.length];
+        failures += 1;
+        alert.textContent = message;
+        setTimeout(() => {
+          strikes = 0;
+          play.inert = false;
+          failure.hidden = true;
+          alert.textContent = "";
+          begin();
+          status.textContent = message + " " + cue;
+        }, 3000);
+      }
+
+      function rejectionReason(file, required) {
+        if (!file.signed) return "signature";
+        if (required && file.destination !== required) return "destination";
+        return null;
+      }
+
+      function showRoutingFeedback(message) {
+        status.textContent = routingFeedback.checked ? message : cue;
+      }
+
+      function decide(accept) {
+        if (phase !== "running" || queue.length === 0) return;
+        const file = queue.shift();
+        const required = destination();
+        const rejection = rejectionReason(file, required);
+        const eligible = rejection === null;
+        if (accept && eligible) {
+          credit += 1;
+          showRoutingFeedback(required ? `Signed file for ${required} accepted.` : "Signed file accepted.");
+          const nextSwitch = profile().switches?.[destinationIndex];
+          if (nextSwitch !== undefined && credit >= nextSwitch) {
+            destinationIndex += 1;
+            status.textContent = `Next file uses ${destination()}.`;
+          }
+        } else if (!accept && !eligible) {
+          showRoutingFeedback(rejection === "signature" ? "Blocked file rejected."
+            : `File for ${file.destination} rejected.`);
+        } else {
+          strikes += 1;
+          if (accept) credit = Math.max(0, credit - 1);
+          const mistake = accept
+            ? rejection === "signature" ? "Blocked file accepted." : `File for ${file.destination} accepted. Expected ${required}.`
+            : "Signed file rejected.";
+          showRoutingFeedback(mistake);
+          if (strikes === 3) {
+            fail("Three strikes. Clearing the intake.");
+            return;
+          }
+        }
+        if (credit === profile().files) {
+          stopFeed();
+          phase = "cleared";
+          jam = null;
+          queue = [];
+          status.textContent = "File check complete.";
+          securityGame.complete();
+          paint();
+          replay.focus();
+          return;
+        }
+        if (jam) {
+          jam = null;
+          stopFeed();
+          scheduleArrival();
+        } else {
+          updateArrivalPace();
+        }
+        if (queue.length === 0) enqueue();
+        paint();
+      }
+
+      function resetRound() {
+        stopFeed();
+        phase = "ready";
+        jam = pausedFeed = null;
+        credit = strikes = failures = destinationIndex = 0;
+        queue = [];
+        packet = [];
+        fileRandom = seededRange(seed ^ 0x9e3779b9);
+        arrivalRandom = seededRange(seed ^ 0x243f6a88);
+        status.textContent = cue;
+        get("current-seed").textContent = `Active seed ${seed}`;
+        paint();
+      }
+
+      function selectSeed(value) {
+        if (phase === "failed" || !Number.isInteger(value) || value < 0 || value > maxSeed) return;
+        seed = value;
+        seedInput.value = String(seed);
+        resetRound();
+      }
+
+      function selectDifficulty(useHardMode) {
+        if (phase === "failed" || hardMode === useHardMode) return;
+        hardMode = useHardMode;
+        standard.setAttribute("aria-pressed", String(!hardMode));
+        hard.setAttribute("aria-pressed", String(hardMode));
+        resetRound();
+      }
+
+      start.addEventListener("click", () => {
+        if (phase === "ready") begin();
+      });
+      function returnToBriefing() {
+        if (phase === "ready" || phase === "failed") return;
+        resetRound();
+        start.focus();
+      }
+      back.addEventListener("click", returnToBriefing);
+      replay.addEventListener("click", returnToBriefing);
+      section.addEventListener("change", () => {
+        if (phase !== "failed") resetRound();
+      });
+      get("settings").addEventListener("submit", event => {
+        event.preventDefault();
+        if (seedInput.value !== "") selectSeed(Number(seedInput.value));
+      });
+      get("next-seed").addEventListener("click", () => selectSeed((seed + 1) >>> 0));
+      standard.addEventListener("click", () => selectDifficulty(false));
+      hard.addEventListener("click", () => selectDifficulty(true));
+      ingest.addEventListener("click", () => decide(true));
+      flush.addEventListener("click", () => decide(false));
+      away.addEventListener("click", stepAway);
+      root.addEventListener("keydown", event => {
+        if (phase !== "running" || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+        if (event.target.closest?.("input, select")) return;
+        if (event.code !== "KeyA" && event.code !== "KeyR") return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) decide(event.code === "KeyA");
+      });
+      section.value = securityGame.section;
+      resetRound();
+    })();
+  </script>
+</section>
+</body></html>

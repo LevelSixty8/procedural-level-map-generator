@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Security</title><link rel="stylesheet" href="/security-game.css">
+<script src="/security-game.js"></script></head><body>
+<section id="tower-command-seeded" aria-label="Tower Command Entry playtest">
+  <style>
+    #tower-command-seeded [hidden] { display: none !important; }
+    #tower-command-seeded .ce-panel { display: grid; }
+    #tower-command-seeded .ce-play, #tower-command-seeded .ce-failure {
+      grid-area: 1 / 1;
+      min-inline-size: 0;
+    }
+    #tower-command-seeded .ce-play[inert] { visibility: hidden; }
+    #tower-command-seeded .ce-failure { display: grid; place-items: center; }
+    #tower-command-seeded .ce-symbol { transform: scale(5); font-variant-emoji: text; }
+    #tower-command-seeded h2 { margin: 0; }
+    #tower-command-seeded .ce-heading { justify-content: space-between; gap: 0.5rem; }
+    #tower-command-seeded .ce-counts, #tower-command-seeded .ce-controls { gap: 0.6rem; }
+    #tower-command-seeded .ce-settings { gap: 0.55rem 0.85rem; align-items: end; margin: 0.6rem 0; }
+    #tower-command-seeded .ce-section { flex: 1 1 9rem; }
+    #tower-command-seeded .ce-seed { inline-size: 7.75rem; }
+    #tower-command-seeded .ce-clock { margin: 0.5rem 0; }
+    #tower-command-seeded [data-time][data-warning="true"] { color: var(--destructive); }
+    #tower-command-seeded .ce-target {
+      margin: 0.6rem 0 0.75rem;
+      padding: 0.55rem 0.65rem;
+      background: var(--muted);
+      color: var(--foreground);
+      border-inline-start: 3px solid var(--foreground);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #tower-command-seeded .ce-input { margin-bottom: 0.45rem; }
+    #tower-command-seeded .ce-input, #tower-command-seeded .ce-target code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+    #tower-command-seeded .ce-status { margin: 0 0 0.6rem; min-block-size: 1.5em; }
+  </style>
+
+  <div class="card ce-panel">
+    <div class="ce-play" data-play>
+      <div class="viz-row ce-heading">
+        <h2>Command Entry</h2>
+        <div class="viz-row ce-counts text-small tabular-nums">
+          <span data-count>0 of 3 commands</span>
+          <span data-misses>0 of 3 misses</span>
+        </div>
+      </div>
+      <form class="viz-row ce-settings" data-settings>
+        <div class="ce-section">
+          <label class="form-label" for="ces-tower-section">Tower section</label>
+          <select class="form-select" id="ces-tower-section" data-section>
+            <option value="krateros">Krateros</option>
+            <option value="sophos">Sophos</option>
+            <option value="dolomedes">Dolomedes</option>
+            <option value="mee-maw">Mee Maw</option>
+          </select>
+        </div>
+        <div class="ce-seed">
+          <label class="form-label" for="ces-seed">Seed</label>
+          <input class="form-control" id="ces-seed" type="number" min="0" max="4294967295" step="1"
+            value="42" required data-seed>
+        </div>
+        <button class="btn" type="submit">Apply seed</button>
+        <button class="btn" type="button" data-next-seed>Next seed</button>
+      </form>
+      <div class="viz-row ce-heading">
+        <div class="viz-row ce-controls" role="group" aria-label="Difficulty">
+          <button class="btn" type="button" data-standard aria-pressed="true">Standard</button>
+          <button class="btn" type="button" data-hard aria-pressed="false">Hard</button>
+        </div>
+        <div class="viz-row ce-counts text-small tabular-nums">
+          <span data-current-seed>Active seed 42</span>
+          <span data-time>12.0 s left</span>
+        </div>
+      </div>
+      <div class="progress ce-clock" role="progressbar" aria-label="Time remaining for this command"
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-clock>
+        <div class="progress-bar" style="width: 100%" data-clock-bar></div>
+      </div>
+      <pre class="ce-target"><code data-command>relay sync 04</code></pre>
+      <form data-form>
+        <label class="form-label" for="ces-console">Terminal input</label>
+        <input id="ces-console" class="form-control ce-input" type="text" data-input
+          spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" disabled>
+        <p class="text-small ce-status" role="status" data-status>Type the displayed command, then press Enter.</p>
+        <div class="viz-row ce-controls">
+          <button class="btn btn-primary" type="button" data-start>Start</button>
+          <button class="btn btn-primary" type="submit" data-submit hidden>Submit</button>
+        </div>
+      </form>
+    </div>
+    <div class="ce-failure text-destructive" data-failure hidden>
+      <span class="ce-symbol" data-symbol aria-hidden="true"></span>
+    </div>
+  </div>
+  <span class="sr-only" role="status" data-alert></span>
+
+  <script>
+    (() => {
+      const root = document.getElementById("tower-command-seeded");
+      const get = name => root.querySelector(`[data-${name}]`);
+      const play = get("play");
+      const form = get("form");
+      const input = get("input");
+      const start = get("start");
+      const submit = get("submit");
+      const section = get("section");
+      const seedInput = get("seed");
+      const standard = get("standard");
+      const hard = get("hard");
+      const command = get("command");
+      const status = get("status");
+      const timeText = get("time");
+      const clock = get("clock");
+      const clockBar = get("clock-bar");
+      const failure = get("failure");
+      const alert = get("alert");
+      const maxSeed = 4294967295;
+      const symbols = ["✕", "☹︎", "…?"];
+      const profiles = {
+        standard: { required: 1, startMs: 7600, characterMs: 335 },
+        hard: { required: 1, startMs: 7200, characterMs: 305 }
+      };
+      const layouts = {
+        "krateros": {
+          standard: [
+            "relay sync {n}",
+            "gate arm {wing}-{n}",
+            "node ping {id}",
+            "seal [bay-{n}]",
+          ],
+          hard: [
+            "node id={id} @ {pct}%",
+            "link node_{n} --port={n}",
+            "route \"{room}\" -> {dest}",
+            "read ./logs/{wing}-{n} #2",
+          ],
+        },
+        "sophos": {
+          standard: [
+            "route \"{room}\" -> {dest}",
+            "link node_{n} --port={n}",
+            "seal [bay-{n}] +CRC",
+            "read ./logs/{wing}-{n} #2",
+          ],
+          hard: [
+            "link {id} --port={n} | audit",
+            "route [\"{room}\"] -> {dest}; verify #{n}",
+            "mount C:\\Tower\\{dest} --key='A+{n}'",
+            "seal {bay-{n}} @{pct}% && check $relay_{n}",
+          ],
+        },
+        "dolomedes": {
+          standard: [
+            "scan [{id}] {lock=ON}",
+            "map {dest}/{n} --mask=0x{hex}",
+            "check ($relay_{n}) != \"OFF\"",
+            "route \"{room}\" -> {dest}; verify #{n}",
+          ],
+          hard: [
+            "mount C:\\Tower\\{dest} --key='A+{n}'",
+            "seal [{id}] {bay-{n}} && arm @{pct}%",
+            "link {dest}/{n} --mask=0x{hex} ^= ~2",
+            "capture \"{room}\" > ./save/*; ping ?",
+          ],
+        },
+        "mee-maw": {
+          standard: [
+            "watch {{dest}:{n}} | diff @{pct}%",
+            "read \"./logs/*\" > /cache/{wing}_{n}.txt",
+            "route [\"{room}\"] -> {dest}; verify #{n}",
+            "check ($relay_{n}) != \"OFF\" ? ~2 : ^7",
+          ],
+          hard: [
+            "log `phase-{n}` < $state && arm [{id}]",
+            "route \"{room}\" -> {dest} | audit @{pct}% ; verify #{n}",
+            "mount C:\\Tower\\{dest} --key='A+{n}' && seal [{id}]",
+            "check ($relay_{n}) != \"OFF\" ? [~2,^7] : 0x{hex}",
+          ],
+        },
+      };
+      const wings = ["east", "west", "north", "south"];
+      const rooms = ["West Lift", "Power Bay", "North Archive", "Service Deck"];
+      const missLimit = 3;
+      const cue = "Type the displayed command, then press Enter.";
+      let phase = "ready";
+      let mode = securityGame.hard ? "hard" : "standard";
+      let seed = securityGame.seed;
+      let random;
+      let patterns = [];
+      let lastPattern;
+      let currentCommand = "";
+      let accepted = 0;
+      let misses = 0;
+      let failures = 0;
+      let clockTimer = null;
+      let deadline = 0;
+      let limit = 0;
+
+      function seededRange(initialState) {
+        let state = initialState >>> 0;
+        return (min, max) => {
+          state = (state + 0x6d2b79f5) >>> 0;
+          let bits = Math.imul(state ^ (state >>> 15), 1 | state);
+          bits ^= bits + Math.imul(bits ^ (bits >>> 7), 61 | bits);
+          const unit = ((bits ^ (bits >>> 14)) >>> 0) / 4294967296;
+          return min + Math.floor(unit * (max - min + 1));
+        };
+      }
+
+      function drawCommand() {
+        if (patterns.length === 0) {
+          patterns = [...layouts[section.value][mode]];
+          for (let i = patterns.length - 1; i > 0; i -= 1) {
+            const other = random(0, i);
+            [patterns[i], patterns[other]] = [patterns[other], patterns[i]];
+          }
+          const next = patterns.length - 1;
+          if (patterns[next] === lastPattern) {
+            [patterns[next], patterns[0]] = [patterns[0], patterns[next]];
+          }
+        }
+        lastPattern = patterns.pop();
+        const n = String(random(1, 99)).padStart(2, "0");
+        const operands = {
+          n,
+          id: `${["R", "K", "Q", "N"][random(0, 3)]}-${n}`,
+          dest: random(0, 1) === 0 ? "OPS" : "ARC",
+          pct: random(20, 95),
+          wing: wings[random(0, wings.length - 1)],
+          room: rooms[random(0, rooms.length - 1)],
+          hex: random(32, 239).toString(16).toUpperCase()
+        };
+        currentCommand = lastPattern.replace(/\{([a-z]+)\}/g, (_, key) => operands[key]);
+      }
+
+      function timeLimit() {
+        const { startMs, characterMs } = profiles[mode];
+        return startMs + currentCommand.length * characterMs;
+      }
+
+      function paint() {
+        command.textContent = currentCommand;
+        get("count").textContent = `${accepted} of ${profiles[mode].required} commands`;
+        get("misses").textContent = `${misses} of ${missLimit} misses`;
+      }
+
+      function showTime(remaining, total) {
+        const seconds = (Math.ceil(remaining / 100) / 10).toFixed(1);
+        const percent = Math.round(remaining / total * 100);
+        timeText.textContent = `${seconds} s left`;
+        timeText.dataset.warning = String(remaining <= 2000);
+        clock.setAttribute("aria-valuenow", String(percent));
+        clock.setAttribute("aria-valuetext", `${seconds} seconds left`);
+        clockBar.style.width = `${percent}%`;
+      }
+
+      function stopClock() {
+        if (clockTimer !== null) clearTimeout(clockTimer);
+        clockTimer = null;
+      }
+
+      function tick() {
+        clockTimer = null;
+        if (phase !== "running") return;
+        const remaining = Math.max(0, deadline - performance.now());
+        showTime(remaining, limit);
+        if (remaining === 0) {
+          registerMiss(true);
+          return;
+        }
+        clockTimer = setTimeout(tick, Math.min(100, remaining));
+      }
+
+      function showPrompt(message = cue) {
+        stopClock();
+        phase = "running";
+        input.value = "";
+        input.disabled = false;
+        start.hidden = true;
+        submit.hidden = false;
+        status.textContent = message;
+        paint();
+        input.focus();
+        limit = timeLimit();
+        deadline = performance.now() + limit;
+        tick();
+      }
+
+      function fail() {
+        stopClock();
+        phase = "failed";
+        play.inert = true;
+        failure.hidden = false;
+        get("symbol").textContent = symbols[failures % symbols.length];
+        failures += 1;
+        alert.textContent = "Three misses. Loading a new command.";
+        setTimeout(() => {
+          misses = 0;
+          drawCommand();
+          play.inert = false;
+          failure.hidden = true;
+          alert.textContent = "";
+          showPrompt();
+        }, 3000);
+      }
+
+      function registerMiss(expired) {
+        misses += 1;
+        if (misses === missLimit) {
+          fail();
+          return;
+        }
+        if (expired) {
+          drawCommand();
+          showPrompt("Time expired. Copy the new command.");
+          return;
+        }
+        status.textContent = "Command differs. Edit the entry and try again.";
+        paint();
+        input.focus();
+      }
+
+      function commit() {
+        if (phase !== "running") return;
+        if (performance.now() >= deadline) {
+          registerMiss(true);
+          return;
+        }
+        const entry = input.value.trim();
+        if (!entry) {
+          input.focus();
+          return;
+        }
+        if (entry !== currentCommand) {
+          registerMiss(false);
+          return;
+        }
+
+        accepted += 1;
+        if (accepted === profiles[mode].required) {
+          stopClock();
+          phase = "cleared";
+          paint();
+          input.disabled = true;
+          submit.hidden = true;
+          status.textContent = "Command accepted. Decode complete.";
+          securityGame.complete();
+          start.textContent = "Play again";
+          start.hidden = false;
+          start.focus();
+          return;
+        }
+        drawCommand();
+        showPrompt("Command accepted.");
+      }
+
+      function resetRound() {
+        stopClock();
+        phase = "ready";
+        accepted = misses = failures = 0;
+        patterns = [];
+        lastPattern = undefined;
+        random = seededRange(seed ^ 0x243f6a88);
+        drawCommand();
+        input.value = "";
+        input.disabled = true;
+        start.hidden = false;
+        start.textContent = "Start";
+        submit.hidden = true;
+        status.textContent = cue;
+        get("current-seed").textContent = `Active seed ${seed}`;
+        paint();
+        const total = timeLimit();
+        showTime(total, total);
+      }
+
+      function selectMode(value) {
+        if (phase === "failed" || mode === value) return;
+        mode = value;
+        standard.setAttribute("aria-pressed", String(mode === "standard"));
+        hard.setAttribute("aria-pressed", String(mode === "hard"));
+        resetRound();
+      }
+
+      function selectSeed(value) {
+        if (phase === "failed" || !Number.isInteger(value) || value < 0 || value > maxSeed) return;
+        seed = value;
+        seedInput.value = String(seed);
+        resetRound();
+      }
+
+      standard.addEventListener("click", () => selectMode("standard"));
+      hard.addEventListener("click", () => selectMode("hard"));
+      section.addEventListener("change", () => {
+        if (phase !== "failed") resetRound();
+      });
+      get("settings").addEventListener("submit", event => {
+        event.preventDefault();
+        if (seedInput.value !== "") selectSeed(Number(seedInput.value));
+      });
+      get("next-seed").addEventListener("click", () => selectSeed((seed + 1) >>> 0));
+      start.addEventListener("click", () => {
+        if (phase !== "ready" && phase !== "cleared") return;
+        resetRound();
+        showPrompt();
+      });
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        commit();
+      });
+      for (const eventName of ["paste", "drop"]) {
+        input.addEventListener(eventName, event => {
+          event.preventDefault();
+          if (phase === "running") status.textContent = cue;
+        });
+      }
+      input.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.code !== "NumpadEnter") return;
+        event.stopPropagation();
+        if (event.isComposing) return;
+        event.preventDefault();
+        if (!event.repeat) commit();
+      });
+      section.value = securityGame.section;
+      resetRound();
+    })();
+  </script>
+</section>
+</body></html>

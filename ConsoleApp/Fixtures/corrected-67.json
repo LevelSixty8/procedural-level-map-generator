@@ -1,0 +1,299 @@
+{
+  "nodes": [
+    {
+      "id": "N01-1",
+      "role": "Entry",
+      "depth": 1,
+      "lane": 0.0
+    },
+    {
+      "id": "N02-1",
+      "role": "Security",
+      "depth": 2,
+      "lane": -1.8
+    },
+    {
+      "id": "N02-2",
+      "role": "Combat",
+      "depth": 2,
+      "lane": -0.35
+    },
+    {
+      "id": "N02-3",
+      "role": "Decoding",
+      "depth": 2,
+      "lane": 1.1
+    },
+    {
+      "id": "N03-1",
+      "role": "Security",
+      "depth": 3,
+      "lane": -1.1
+    },
+    {
+      "id": "N03-2",
+      "role": "Combat",
+      "depth": 3,
+      "lane": 0.35
+    },
+    {
+      "id": "N03-3",
+      "role": "Combat",
+      "depth": 3,
+      "lane": 1.8
+    },
+    {
+      "id": "N04-1",
+      "role": "Combat",
+      "depth": 4,
+      "lane": -1.8
+    },
+    {
+      "id": "N04-2",
+      "role": "Decoding",
+      "depth": 4,
+      "lane": -0.35
+    },
+    {
+      "id": "N04-3",
+      "role": "Decoding",
+      "depth": 4,
+      "lane": 1.1
+    },
+    {
+      "id": "N05-1",
+      "role": "Combat",
+      "depth": 5,
+      "lane": 0.0
+    },
+    {
+      "id": "N06-1",
+      "role": "Security",
+      "depth": 6,
+      "lane": -0.38
+    },
+    {
+      "id": "N06-2",
+      "role": "Combat",
+      "depth": 6,
+      "lane": 1.07
+    },
+    {
+      "id": "N07-1",
+      "role": "Miniboss",
+      "depth": 7,
+      "lane": -0.38
+    },
+    {
+      "id": "N07-2",
+      "role": "Miniboss",
+      "depth": 7,
+      "lane": 1.07
+    },
+    {
+      "id": "N08-1",
+      "role": "Security",
+      "depth": 8,
+      "lane": -0.38
+    },
+    {
+      "id": "N08-2",
+      "role": "Pub",
+      "depth": 8,
+      "lane": 1.07
+    },
+    {
+      "id": "N09-1",
+      "role": "Combat",
+      "depth": 9,
+      "lane": -1.45
+    },
+    {
+      "id": "N09-2",
+      "role": "Security",
+      "depth": 9,
+      "lane": 0.0
+    },
+    {
+      "id": "N09-3",
+      "role": "Combat",
+      "depth": 9,
+      "lane": 1.45
+    },
+    {
+      "id": "N10-1",
+      "role": "Combat",
+      "depth": 10,
+      "lane": -0.72
+    },
+    {
+      "id": "N10-2",
+      "role": "Tinkerer",
+      "depth": 10,
+      "lane": 0.72
+    },
+    {
+      "id": "N11-1",
+      "role": "Security",
+      "depth": 11,
+      "lane": -0.38
+    },
+    {
+      "id": "N11-2",
+      "role": "Combat",
+      "depth": 11,
+      "lane": 1.07
+    },
+    {
+      "id": "N12-1",
+      "role": "Combat",
+      "depth": 12,
+      "lane": 0.0
+    },
+    {
+      "id": "N13-1",
+      "role": "Brother",
+      "depth": 13,
+      "lane": 0.0
+    }
+  ],
+  "links": [
+    {
+      "from": "N01-1",
+      "to": "N02-1"
+    },
+    {
+      "from": "N01-1",
+      "to": "N02-2"
+    },
+    {
+      "from": "N01-1",
+      "to": "N02-3"
+    },
+    {
+      "from": "N02-1",
+      "to": "N03-1"
+    },
+    {
+      "from": "N02-2",
+      "to": "N03-1"
+    },
+    {
+      "from": "N02-2",
+      "to": "N03-2"
+    },
+    {
+      "from": "N02-3",
+      "to": "N03-2"
+    },
+    {
+      "from": "N02-3",
+      "to": "N03-3"
+    },
+    {
+      "from": "N03-1",
+      "to": "N04-1"
+    },
+    {
+      "from": "N03-2",
+      "to": "N04-2"
+    },
+    {
+      "from": "N03-3",
+      "to": "N04-3"
+    },
+    {
+      "from": "N04-1",
+      "to": "N05-1"
+    },
+    {
+      "from": "N04-2",
+      "to": "N05-1"
+    },
+    {
+      "from": "N04-3",
+      "to": "N05-1"
+    },
+    {
+      "from": "N05-1",
+      "to": "N06-1"
+    },
+    {
+      "from": "N05-1",
+      "to": "N06-2"
+    },
+    {
+      "from": "N06-1",
+      "to": "N07-1"
+    },
+    {
+      "from": "N06-2",
+      "to": "N07-2"
+    },
+    {
+      "from": "N07-1",
+      "to": "N08-1"
+    },
+    {
+      "from": "N07-2",
+      "to": "N08-2"
+    },
+    {
+      "from": "N08-1",
+      "to": "N09-1"
+    },
+    {
+      "from": "N08-1",
+      "to": "N09-2"
+    },
+    {
+      "from": "N08-2",
+      "to": "N09-1"
+    },
+    {
+      "from": "N08-2",
+      "to": "N09-2"
+    },
+    {
+      "from": "N08-2",
+      "to": "N09-3"
+    },
+    {
+      "from": "N09-1",
+      "to": "N10-1"
+    },
+    {
+      "from": "N09-2",
+      "to": "N10-1"
+    },
+    {
+      "from": "N09-2",
+      "to": "N10-2"
+    },
+    {
+      "from": "N09-3",
+      "to": "N10-2"
+    },
+    {
+      "from": "N10-1",
+      "to": "N11-1"
+    },
+    {
+      "from": "N10-2",
+      "to": "N11-2"
+    },
+    {
+      "from": "N11-1",
+      "to": "N12-1"
+    },
+    {
+      "from": "N11-2",
+      "to": "N12-1"
+    },
+    {
+      "from": "N12-1",
+      "to": "N13-1"
+    }
+  ],
+  "challengeOrigins": []
+}

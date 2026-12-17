@@ -1,0 +1,91 @@
+{
+  "nodes": [
+    {
+      "id": "B02-01",
+      "role": "Entry",
+      "depth": 1,
+      "lane": 0.0
+    },
+    {
+      "id": "B02-02",
+      "role": "Combat",
+      "depth": 2,
+      "lane": 0.0
+    },
+    {
+      "id": "B02-03L",
+      "role": "Shop",
+      "depth": 3,
+      "lane": -0.5
+    },
+    {
+      "id": "B02-03R",
+      "role": "Tinkerer",
+      "depth": 3,
+      "lane": 0.5
+    },
+    {
+      "id": "B02-04L",
+      "role": "Security",
+      "depth": 4,
+      "lane": -0.5
+    },
+    {
+      "id": "B02-04R",
+      "role": "Decoding",
+      "depth": 4,
+      "lane": 0.5
+    },
+    {
+      "id": "B02-05",
+      "role": "Combat",
+      "depth": 5,
+      "lane": 0.0
+    },
+    {
+      "id": "B02-06",
+      "role": "Exit",
+      "depth": 6,
+      "lane": 0.0
+    }
+  ],
+  "links": [
+    {
+      "from": "B02-01",
+      "to": "B02-02"
+    },
+    {
+      "from": "B02-02",
+      "to": "B02-03L"
+    },
+    {
+      "from": "B02-02",
+      "to": "B02-03R"
+    },
+    {
+      "from": "B02-03L",
+      "to": "B02-04L"
+    },
+    {
+      "from": "B02-03L",
+      "to": "B02-04R"
+    },
+    {
+      "from": "B02-03R",
+      "to": "B02-04R"
+    },
+    {
+      "from": "B02-04L",
+      "to": "B02-05"
+    },
+    {
+      "from": "B02-04R",
+      "to": "B02-05"
+    },
+    {
+      "from": "B02-05",
+      "to": "B02-06"
+    }
+  ],
+  "challengeOrigins": []
+}

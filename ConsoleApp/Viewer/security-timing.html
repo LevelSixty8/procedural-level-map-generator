@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Security</title><link rel="stylesheet" href="/security-game.css">
+<script src="/security-game.js"></script></head><body>
+<section id="tower-timing-pace" aria-label="Timing minigame playtest">
+  <style>
+    #tower-timing-pace [hidden] { display: none !important; }
+    #tower-timing-pace .tt-terminal { display: grid; }
+    #tower-timing-pace .tt-play, #tower-timing-pace .tt-error { grid-area: 1 / 1; min-inline-size: 0; }
+    #tower-timing-pace .tt-play[inert] { visibility: hidden; }
+    #tower-timing-pace .tt-error { display: grid; place-items: center; }
+    #tower-timing-pace .tt-symbol { font-size: 4rem; line-height: 1; font-variant-emoji: text; }
+    #tower-timing-pace .tt-heading { justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    #tower-timing-pace .tt-counts { gap: 0.75rem; flex-wrap: wrap; }
+    #tower-timing-pace h2 { margin: 0; }
+    #tower-timing-pace .tt-track {
+      position: relative;
+      isolation: isolate;
+      margin: 1.15rem 0.4rem 0.7rem;
+      block-size: 2.5rem;
+      border-radius: 0.25rem;
+      background: var(--muted);
+    }
+    #tower-timing-pace .tt-zone {
+      position: absolute;
+      inset-block: 0.3rem;
+      box-sizing: border-box;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--muted-foreground);
+      border-radius: 0.2rem;
+      color: var(--foreground);
+      font-size: 0.875rem;
+      font-weight: 650;
+      line-height: 1;
+    }
+    #tower-timing-pace .tt-zone[data-state="next"] {
+      border: 2px solid var(--primary);
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+    #tower-timing-pace .tt-zone[data-state="hit"] { border-color: var(--border); }
+    #tower-timing-pace .tt-zone[data-state="decoy"] {
+      border: 1px dashed var(--muted-foreground);
+      color: var(--muted-foreground);
+    }
+    #tower-timing-pace .tt-marker {
+      position: absolute;
+      z-index: 1;
+      inset-block: -0.4rem;
+      inline-size: 3px;
+      transform: translateX(-50%);
+      background: var(--foreground);
+      box-shadow: 0 0 0 1px var(--background);
+      pointer-events: none;
+    }
+    #tower-timing-pace .tt-settings { gap: 0.75rem 1rem; align-items: end; flex-wrap: wrap; }
+    #tower-timing-pace .tt-settings .tt-section { flex: 1 1 10rem; }
+    #tower-timing-pace .tt-mode { gap: 0.4rem; }
+    #tower-timing-pace .tt-mode .btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+    #tower-timing-pace .tt-controls { gap: 0.5rem; margin-block-start: 0.75rem; flex-wrap: wrap; }
+    #tower-timing-pace .tt-status { margin: 0 0 0.5rem; min-block-size: 1.5em; }
+    #tower-timing-pace .tt-motion { margin: 0.35rem 0 0; color: var(--muted-foreground); }
+  </style>
+
+  <div class="card tt-terminal">
+    <div class="tt-play" data-play>
+      <div class="viz-row tt-heading">
+        <h2>Timing</h2>
+        <div class="viz-row tt-counts text-small tabular-nums">
+          <span data-sweep>Sweep 1 of 2</span>
+          <span data-hits>0 of 2 hits</span>
+          <span data-strikes>0 of 3 misses</span>
+        </div>
+      </div>
+      <p class="text-small tabular-nums tt-motion" data-motion>Starts left · 1.6 s each way</p>
+      <div class="tt-track" role="img" aria-label="Moving line and timing target" data-track>
+        <div data-zones aria-hidden="true"></div>
+        <div class="tt-marker" data-marker aria-hidden="true"></div>
+      </div>
+      <p class="text-small tt-status" data-status role="status">Press Space or Confirm when the line is inside the target.</p>
+      <div class="viz-row tt-settings">
+        <div class="tt-section">
+          <label class="form-label" for="tt-pace-section">Tower section</label>
+          <select class="form-select" id="tt-pace-section" data-section>
+            <option value="krateros">Krateros</option>
+            <option value="sophos">Sophos</option>
+            <option value="dolomedes">Dolomedes</option>
+            <option value="mee-maw">Mee Maw</option>
+          </select>
+        </div>
+        <div>
+          <span class="form-label" id="tt-pace-label">Difficulty</span>
+          <div class="viz-row tt-mode" role="group" aria-labelledby="tt-pace-label" aria-describedby="tt-pace-note">
+            <button class="btn" type="button" data-standard aria-pressed="true">Standard</button>
+            <button class="btn" type="button" data-hard aria-pressed="false">Hard</button>
+          </div>
+        </div>
+      </div>
+      <p class="text-small tt-status" id="tt-pace-note" data-difficulty-note hidden>Switching difficulty resets this attempt.</p>
+      <div class="viz-row tt-controls">
+        <button class="btn btn-primary" type="button" data-start>Start timing</button>
+        <button class="btn btn-primary" type="button" data-confirm hidden>Confirm</button>
+        <button class="btn btn-ghost" type="button" data-away hidden>Step away</button>
+      </div>
+    </div>
+    <div class="tt-error text-destructive" data-error hidden>
+      <span class="tt-symbol" data-symbol aria-hidden="true"></span>
+    </div>
+  </div>
+  <span class="sr-only" role="status" data-alert></span>
+
+  <script>
+    (() => {
+      const root = document.getElementById("tower-timing-pace");
+      const get = name => root.querySelector(`[data-${name}]`);
+      const play = get("play");
+      const section = get("section");
+      const standard = get("standard");
+      const hard = get("hard");
+      const difficultyNote = get("difficulty-note");
+      const start = get("start");
+      const confirm = get("confirm");
+      const away = get("away");
+      const error = get("error");
+      const symbol = get("symbol");
+      const alert = get("alert");
+      const track = get("track");
+      const zones = get("zones");
+      const marker = get("marker");
+      const status = get("status");
+      const motion = get("motion");
+      const sweepDisplay = get("sweep");
+      const hitDisplay = get("hits");
+      const strikeDisplay = get("strikes");
+      const previewMs = 300;
+      const retryMs = 3000;
+      const strikeLimit = 3;
+      const marks = ["✕", "☹︎", "…?"];
+      const profiles = {
+        krateros: {
+          standard: [
+            { targets: [0.50], outboundMs: 1600, windowMs: 400 },
+            { targets: [0.61], outboundMs: 1400, windowMs: 400, reverse: true }
+          ],
+          hard: [
+            { targets: [0.27, 0.65], outboundMs: 1500, windowMs: 360 },
+            { targets: [0.70, 0.32], outboundMs: 1300, windowMs: 325, reverse: true }
+          ]
+        },
+        sophos: {
+          standard: [
+            { targets: [0.50], outboundMs: 1600, windowMs: 400 },
+            { targets: [0.36, 0.70], outboundMs: 1350, windowMs: 400 }
+          ],
+          hard: [
+            { targets: [0.32, 0.70], outboundMs: 1450, windowMs: 330 },
+            { targets: [0.22, 0.50, 0.78], outboundMs: 1250, windowMs: 300 }
+          ]
+        },
+        dolomedes: {
+          standard: [
+            { targets: [0.32, 0.68], outboundMs: 1600, windowMs: 400 },
+            { targets: [0.70, 0.30], outboundMs: 1400, windowMs: 400, reverse: true }
+          ],
+          hard: [
+            { targets: [0.29, 0.68], outboundMs: 1450, windowMs: 300 },
+            { targets: [0.80, 0.20, 0.50], outboundMs: 1500, returnMs: 1150, windowMs: 260, reverse: true, decoys: [0.65] }
+          ]
+        },
+        "mee-maw": {
+          standard: [
+            { targets: [0.30, 0.67], outboundMs: 1550, windowMs: 300 },
+            { targets: [0.78, 0.50, 0.22], outboundMs: 1300, windowMs: 300, reverse: true }
+          ],
+          hard: [
+            { targets: [0.70, 0.30], outboundMs: 1550, returnMs: 1100, windowMs: 260 },
+            { targets: [0.86, 0.61, 0.38, 0.14], outboundMs: 1350, windowMs: 220, reverse: true, decoys: [0.735, 0.26] }
+          ]
+        }
+      };
+      const instructions = "Press Space or Confirm when the line is inside the target.";
+      let phase = "ready";
+      let hardMode = securityGame.hard;
+      let sweepIndex = 0;
+      let zoneIndex = 0;
+      let strikes = 0;
+      let failureIndex = 0;
+      let frameId = null;
+      let sweepStart = 0;
+
+      function sweeps() {
+        const profile = profiles[section.value];
+        return hardMode ? profile.hard : profile.standard;
+      }
+
+      function activeSweep() {
+        return sweeps()[sweepIndex];
+      }
+
+      function stopSweep() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+      }
+
+      function position(now) {
+        const { outboundMs, returnMs = outboundMs, reverse } = activeSweep();
+        const elapsed = Math.max(0, now - sweepStart) % (outboundMs + returnMs);
+        const progress = elapsed <= outboundMs
+          ? elapsed / outboundMs
+          : 1 - (elapsed - outboundMs) / returnMs;
+        return reverse ? 1 - progress : progress;
+      }
+
+      function paint(now) {
+        marker.style.left = `${position(now) * 100}%`;
+      }
+
+      function drawZone(centre, width, state, label) {
+        const tile = document.createElement("span");
+        tile.className = "tt-zone";
+        tile.dataset.state = state;
+        tile.style.left = `${(centre - width / 2) * 100}%`;
+        tile.style.width = `${width * 100}%`;
+        tile.textContent = label;
+        zones.append(tile);
+      }
+
+      function drawTargets() {
+        const { targets, decoys = [], windowMs, outboundMs, returnMs = outboundMs, reverse } = activeSweep();
+        zones.replaceChildren();
+        targets.forEach((centre, index) => {
+          let state = "upcoming";
+          if (index < zoneIndex) state = "hit";
+          if (index === zoneIndex) state = "next";
+          const label = state === "hit" ? "✓" : targets.length === 1 ? "•" : String(index + 1);
+          drawZone(centre, windowMs / outboundMs, state, label);
+        });
+        for (const centre of decoys) drawZone(centre, 0.045, "decoy", "×");
+        const layouts = sweeps();
+        const totalHits = layouts.reduce((total, layout) => total + layout.targets.length, 0);
+        const bankedHits = layouts.slice(0, sweepIndex).reduce((total, layout) => total + layout.targets.length, 0);
+        sweepDisplay.textContent = `Sweep ${sweepIndex + 1} of ${layouts.length}`;
+        hitDisplay.textContent = `${bankedHits + zoneIndex} of ${totalHits} hits`;
+        const pace = outboundMs === returnMs
+          ? `${outboundMs / 1000} s each way`
+          : `${outboundMs / 1000} s out · ${returnMs / 1000} s back`;
+        motion.textContent = `Starts ${reverse ? "right" : "left"} · ${pace}`;
+        track.setAttribute("aria-label", targets.length > 1
+          ? `Moving line and ${targets.length} numbered targets${decoys.length ? ", with crossed-out decoys" : ""}`
+          : "Moving line and timing target");
+      }
+
+      function showNextTarget(missed = false) {
+        drawTargets();
+        const { targets, reverse, decoys } = activeSweep();
+        const needsReturn = targets.some((centre, index) =>
+          index > 0 && (reverse ? centre > targets[index - 1] : centre < targets[index - 1]));
+        let prompt = instructions;
+        if (targets.length > 1) {
+          prompt = `Zone ${zoneIndex + 1} next. Press Space or Confirm inside it.`;
+          if (needsReturn) prompt += " Wait for the return if needed.";
+          if (decoys?.length) prompt += " × marks a decoy.";
+        }
+        strikeDisplay.textContent = `${strikes} of ${strikeLimit} misses`;
+        status.textContent = missed ? `Miss ${strikes} of ${strikeLimit}. ${prompt}` : prompt;
+      }
+
+      function frame(now) {
+        frameId = null;
+        if (phase !== "running") return;
+        paint(now);
+        frameId = requestAnimationFrame(frame);
+      }
+
+      function beginSweep() {
+        stopSweep();
+        phase = "running";
+        const now = performance.now();
+        sweepStart = now + previewMs;
+        showNextTarget();
+        paint(now);
+        confirm.hidden = false;
+        away.hidden = false;
+        away.textContent = "Step away";
+        confirm.focus();
+        frameId = requestAnimationFrame(frame);
+      }
+
+      function handleInput() {
+        if (phase !== "running") return;
+        const { targets, windowMs, outboundMs } = activeSweep();
+        const centre = targets[zoneIndex];
+        const halfWidth = windowMs / outboundMs / 2;
+        if (Math.abs(position(performance.now()) - centre) <= halfWidth) {
+          zoneIndex += 1;
+          if (zoneIndex < targets.length) {
+            showNextTarget();
+            return;
+          }
+          if (sweepIndex + 1 < sweeps().length) {
+            sweepIndex += 1;
+            zoneIndex = 0;
+            beginSweep();
+            return;
+          }
+          stopSweep();
+          phase = "cleared";
+          drawTargets();
+          status.textContent = "Timing cleared.";
+          securityGame.complete();
+          confirm.hidden = away.hidden = true;
+          difficultyNote.hidden = true;
+          section.disabled = false;
+          start.textContent = "Play again";
+          start.hidden = false;
+          start.focus();
+          return;
+        }
+
+        strikes += 1;
+        if (strikes < strikeLimit) {
+          showNextTarget(true);
+          return;
+        }
+
+        stopSweep();
+        phase = "missed";
+        symbol.textContent = marks[failureIndex % marks.length];
+        failureIndex += 1;
+        play.inert = true;
+        error.hidden = false;
+        alert.textContent = "Three misses. Retrying in three seconds.";
+        setTimeout(() => {
+          strikes = 0;
+          play.inert = false;
+          error.hidden = true;
+          alert.textContent = "";
+          beginSweep();
+        }, retryMs);
+      }
+
+      function resetAttempt() {
+        stopSweep();
+        phase = "ready";
+        sweepIndex = zoneIndex = strikes = failureIndex = 0;
+        confirm.hidden = away.hidden = difficultyNote.hidden = true;
+        section.disabled = false;
+        start.hidden = false;
+        start.textContent = "Start timing";
+        showNextTarget();
+        marker.style.left = "0%";
+      }
+
+      function selectDifficulty(useHardMode) {
+        if (phase === "missed" || hardMode === useHardMode) return;
+        hardMode = useHardMode;
+        standard.setAttribute("aria-pressed", String(!hardMode));
+        hard.setAttribute("aria-pressed", String(hardMode));
+        resetAttempt();
+      }
+
+      start.addEventListener("click", () => {
+        if (phase !== "ready" && phase !== "cleared") return;
+        sweepIndex = zoneIndex = strikes = failureIndex = 0;
+        start.hidden = true;
+        section.disabled = true;
+        difficultyNote.hidden = false;
+        beginSweep();
+      });
+      confirm.addEventListener("click", handleInput);
+      away.addEventListener("click", () => {
+        if (phase === "away") {
+          beginSweep();
+        } else if (phase === "running") {
+          stopSweep();
+          phase = "away";
+          confirm.hidden = true;
+          away.textContent = "Return to terminal";
+          status.textContent = "Away from the terminal.";
+        }
+      });
+      section.addEventListener("change", () => {
+        if (!section.disabled) resetAttempt();
+      });
+      standard.addEventListener("click", () => selectDifficulty(false));
+      hard.addEventListener("click", () => selectDifficulty(true));
+      root.addEventListener("keydown", event => {
+        if (phase !== "running" || (event.code !== "Space" && event.key !== " ") ||
+            (event.target !== confirm && event.target.closest?.("button,select,input")) ||
+            event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) handleInput();
+      });
+      section.value = securityGame.section;
+      for (const sweep of sweeps()) {
+        const half = sweep.windowMs / sweep.outboundMs / 2;
+        const bounds = sweep.targets.map(centre => [centre - half, centre + half]);
+        for (const centre of sweep.decoys ?? []) bounds.push([centre - 0.0225, centre + 0.0225]);
+        const left = Math.min(...bounds.map(pair => pair[0]));
+        const right = Math.max(...bounds.map(pair => pair[1]));
+        const shift = Math.max(-left, Math.min(1 - right, ((securityGame.seed % 9) - 4) * 0.003));
+        sweep.targets = sweep.targets.map(centre => centre + shift);
+        if (sweep.decoys) sweep.decoys = sweep.decoys.map(centre => centre + shift);
+      }
+      resetAttempt();
+    })();
+  </script>
+</section>
+</body></html>

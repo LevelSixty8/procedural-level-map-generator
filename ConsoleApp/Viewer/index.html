@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tower Map · Directive Zero</title>
+  <link rel="stylesheet" href="/map.css">
+  <script src="/map.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div><p class="brand">DIRECTIVE ZERO</p><h1>Tower Map</h1></div>
+    <form id="generate">
+      <label>Start at <select name="profile"><option value="brother">Brother Section</option><option value="buffer">Buffer</option><option value="mee-maw">Mee Maw’s floor</option></select></label>
+      <label>Seed <input name="seed" type="number" value="593" required></label>
+      <label>Party size <select name="partySize"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <button type="submit">Generate section</button>
+    </form>
+  </header>
+  <main>
+    <section class="map-panel" aria-label="Section map">
+      <header><div><h2 id="section-title">Brother Section 1</h2><p id="section-theme"></p></div><span id="map-count"></span></header>
+      <div id="graph" class="graph" aria-label="Tower section map"></div>
+    </section>
+    <aside>
+      <section class="panel" aria-labelledby="position-title">
+        <h2 id="position-title">Current position</h2>
+        <div id="current" aria-live="polite"></div>
+      </section>
+      <section class="panel" aria-labelledby="selected-title">
+        <h2 id="selected-title">Selected node</h2>
+        <div id="selected"></div>
+      </section>
+      <section class="panel" aria-labelledby="key-title">
+        <h2 id="key-title">Map key</h2>
+        <ul id="legend" class="legend"></ul>
+      </section>
+      <p id="error" role="alert"></p>
+      <a id="replay" href="/replay" hidden>Download developer replay ↓</a>
+    </aside>
+  </main>
+  <dialog id="security-terminal" aria-labelledby="security-title">
+    <header>
+      <div>
+        <h2 id="security-title">Security terminal</h2>
+        <p id="security-objective"></p>
+      </div>
+      <button id="leave-terminal" type="button">Return to map</button>
+    </header>
+    <p id="security-error" role="alert"></p>
+    <section id="security-interlude" class="security-interlude" aria-live="polite" hidden>
+      <h3 id="security-interlude-heading">Minigame</h3>
+      <div id="security-interlude-text" class="security-rule-lines"></div>
+      <button id="security-continue" class="primary" type="button">Start (Space)</button>
+    </section>
+    <iframe id="security-game" title="Security minigame" sandbox="allow-scripts" hidden></iframe>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Security</title><link rel="stylesheet" href="/security-game.css">
+<script src="/security-game.js"></script></head><body>
+<section id="code-parsing-function-playtest" aria-label="Code Parsing playtest">
+  <style>
+    #code-parsing-function-playtest [hidden] { display: none !important; }
+    #code-parsing-function-playtest .cp-console { gap: 0.5rem; }
+    #code-parsing-function-playtest .cp-answer { flex: 1 1 9rem; min-inline-size: 0; }
+    #code-parsing-function-playtest pre { min-block-size: 6em; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #code-parsing-function-playtest .cp-screen { display: grid; }
+    #code-parsing-function-playtest .cp-question,
+    #code-parsing-function-playtest .cp-error { grid-area: 1 / 1; min-inline-size: 0; }
+    #code-parsing-function-playtest .cp-question[inert] { visibility: hidden; }
+    #code-parsing-function-playtest .cp-error { display: grid; place-items: center; }
+    #code-parsing-function-playtest .cp-error-symbol { display: block; transform: scale(5); font-variant-emoji: text; }
+    #code-parsing-function-playtest .cp-hard-mode { margin-top: 0.75rem; }
+    #code-parsing-function-playtest .cp-start { margin-top: 0.75rem; }
+    #code-parsing-function-playtest .cp-away { margin-top: 0.5rem; }
+  </style>
+
+  <div data-intro>
+    <h2>Code Parsing playtest</h2>
+    <label class="form-label" for="cp-function-section">Tower section</label>
+    <select class="form-select" id="cp-function-section" data-section>
+      <option value="krateros">Krateros</option>
+      <option value="sophos">Sophos</option>
+      <option value="dolomedes">Dolomedes</option>
+      <option value="mee">Mee Maw</option>
+    </select>
+    <label class="form-check cp-hard-mode">
+      <input class="form-check-input" type="checkbox" data-hard>
+      <span class="form-check-label">Hard mode · final question adds a function</span>
+    </label>
+    <button class="btn btn-primary cp-start" type="button" data-start>Start level</button>
+  </div>
+  <div data-trial hidden>
+    <div class="card cp-screen">
+      <div class="cp-question" data-question>
+        <p class="text-small" data-step aria-live="polite"></p>
+        <p>What does this print?</p>
+        <pre><code data-code></code></pre>
+        <label class="form-label" for="cp-function-answer">Console output</label>
+        <div class="viz-row cp-console">
+          <input class="form-control cp-answer" id="cp-function-answer" data-answer type="text"
+            autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+          <button class="btn btn-primary" type="button" data-submit>Submit</button>
+        </div>
+      </div>
+      <div class="cp-error text-destructive" data-failure hidden>
+        <span class="cp-error-symbol" data-symbol aria-hidden="true"></span>
+      </div>
+    </div>
+    <span class="sr-only" role="status" data-announcement></span>
+    <button class="btn btn-ghost cp-away" type="button" data-away>Step away</button>
+  </div>
+  <div data-paused hidden>
+    <p>Away from the terminal</p>
+    <button class="btn btn-primary" type="button" data-resume>Return to terminal</button>
+  </div>
+  <div data-done hidden>
+    <h2>Playtest complete</h2>
+    <p class="tabular-nums" data-result></p>
+    <button class="btn" type="button" data-again>Choose a section</button>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.getElementById("code-parsing-function-playtest");
+      const get = (name) => root.querySelector(`[data-${name}]`);
+      const intro = get("intro");
+      const trial = get("trial");
+      const paused = get("paused");
+      const done = get("done");
+      const answer = get("answer");
+      const submit = get("submit");
+      const section = get("section");
+      const hard = get("hard");
+      const questionPanel = get("question");
+      const failure = get("failure");
+      const failureSymbol = get("symbol");
+      const announcement = get("announcement");
+      const failureSymbols = ["✕", "☹︎", "…?"];
+      const retryDelayMs = 3000;
+      const krateros = [
+        [
+          { code: 'signal = "A"\nif 4 >= 3:\n    signal = "B"\nprint(signal)', output: "B" },
+          { code: 'signal = "C"\nif 2 >= 3:\n    signal = "D"\nprint(signal)', output: "C" },
+          { code: 'signal = "D"\nif 5 >= 5:\n    signal = "E"\nprint(signal)', output: "E" },
+          { code: 'signal = "H"\nif 1 >= 2:\n    signal = "J"\nprint(signal)', output: "H" }
+        ],
+        [
+          { code: 'charge = 2\ncharge = charge + 1\nprint(charge)', output: "3" },
+          { code: 'charge = 5\ncharge = charge + 1\nprint(charge)', output: "6" },
+          { code: 'charge = 7\ncharge = charge + 1\nprint(charge)', output: "8" },
+          { code: 'charge = 3\ncharge = charge + 1\nprint(charge)', output: "4" }
+        ],
+        [
+          { code: 'charge = 2\nif charge >= 3:\n    charge = charge + 1\nprint(charge)', output: "2" },
+          { code: 'charge = 3\nif charge >= 3:\n    charge = charge + 1\nprint(charge)', output: "4" },
+          { code: 'charge = 5\nif charge >= 6:\n    charge = charge + 1\nprint(charge)', output: "5" },
+          { code: 'charge = 6\nif charge >= 5:\n    charge = charge + 1\nprint(charge)', output: "7" }
+        ]
+      ];
+      const updateThenCheck = [
+        { code: 'charge = 2\ncharge = charge + 1\nif charge >= 3:\n    charge = charge + 2\nprint(charge)', output: "5" },
+        { code: 'charge = 5\ncharge = charge - 1\nif charge > 4:\n    charge = charge + 2\nprint(charge)', output: "4" },
+        { code: 'charge = 1\ncharge = charge + 1\nsignal = "C"\nif charge >= 3:\n    signal = "D"\nprint(signal)', output: "C" },
+        { code: 'charge = 4\ncharge = charge - 1\nsignal = "E"\nif charge >= 3:\n    signal = "F"\nprint(signal)', output: "F" }
+      ];
+      const linkedChecks = [
+        { code: 'charge = 2\nif charge < 3:\n    charge = charge + 1\nsignal = "A"\nif charge >= 3:\n    signal = "B"\nprint(signal)', output: "B" },
+        { code: 'charge = 5\nif charge >= 5:\n    charge = charge - 2\nif charge > 3:\n    charge = charge + 1\nprint(charge)', output: "3" },
+        { code: 'charge = 1\nif charge < 2:\n    charge = charge + 2\nif charge >= 3:\n    charge = charge + 1\nprint(charge)', output: "4" },
+        { code: 'charge = 2\nif charge > 2:\n    charge = charge + 2\nsignal = "G"\nif charge >= 4:\n    signal = "H"\nprint(signal)', output: "G" }
+      ];
+      const linkedValues = [
+        { code: 'charge = 2\nreserve = 3\nif charge < reserve:\n    charge = charge + 1\nif charge >= reserve:\n    reserve = reserve + 2\nprint(reserve)', output: "5" },
+        { code: 'charge = 4\nreserve = 3\nif charge >= reserve:\n    reserve = reserve + 2\nif charge >= reserve:\n    charge = charge + 2\nprint(charge)', output: "4" },
+        { code: 'charge = 5\nreserve = 2\nif charge > reserve:\n    charge = charge - 1\nif charge > reserve:\n    reserve = charge + 2\nprint(reserve)', output: "6" },
+        { code: 'charge = 3\nreserve = 4\nif charge < reserve:\n    reserve = reserve - 1\nsignal = "J"\nif charge >= reserve:\n    signal = "K"\nprint(signal)', output: "K" }
+      ];
+      // Arithmetic and variable-tracing questions use integer-only answers.
+      const arithmeticIntro = [
+        { code: 'charge = 18\ncharge = charge - 7\nprint(charge)', output: "11" },
+        { code: 'charge = 7\ncharge = charge * 4\nprint(charge)', output: "28" },
+        { code: 'charge = 24\ncharge = charge // 6\nprint(charge)', output: "4" },
+        { code: 'charge = 9\ncharge = charge * 3 - 8\nprint(charge)', output: "19" }
+      ];
+      const arithmeticValues = [
+        { code: 'charge = 14\nreserve = 6\ntotal = (charge - reserve) * 2\nprint(total)', output: "16" },
+        { code: 'charge = 36\ngroups = 4\neach = charge // groups\nprint(each + 3)', output: "12" },
+        { code: 'charge = 8\nreserve = charge * 3\nreserve = reserve - 10\nprint(reserve)', output: "14" },
+        { code: 'charge = 48\nreserve = 3\nresult = (charge // reserve) - 7\nprint(result)', output: "9" }
+      ];
+      const arithmeticBranches = [
+        { code: 'charge = 20\nreserve = charge // 4\nif reserve >= 5:\n    charge = charge - reserve * 2\nprint(charge)', output: "10" },
+        { code: 'charge = 6\nreserve = 18\nif charge * 3 == reserve:\n    reserve = reserve // 2\nprint(reserve)', output: "9" },
+        { code: 'charge = 15\nreserve = 4\nif charge // reserve > 3:\n    charge = charge + 5\nelse:\n    charge = charge - 3\nprint(charge)', output: "12" },
+        { code: 'charge = 12\nreserve = charge - 2\nif reserve * 2 < charge:\n    charge = charge * 2\nprint(charge // 3)', output: "4" }
+      ];
+      const sections = {
+        krateros: [krateros[0], arithmeticIntro, arithmeticValues],
+        sophos: [krateros[2], arithmeticValues, arithmeticBranches],
+        dolomedes: [updateThenCheck, arithmeticBranches, linkedChecks],
+        mee: [linkedChecks, arithmeticValues, arithmeticBranches]
+      };
+      const functions = [
+        { name: "boost", adjustment: 1 },
+        { name: "drain", adjustment: -1 },
+        { name: "spend", adjustment: -2 }
+      ];
+      const clearedQuestions = new Set();
+      let questionsByStep = krateros;
+      const correctRequired = 1;
+      let firstVariant = 0;
+      let variant = 0;
+      let correct = 0;
+      let misses = 0;
+      let question;
+      let hardMode = false;
+      let sectionLabel = "";
+
+      function show(panel) {
+        for (const view of [intro, trial, paused, done]) view.hidden = view !== panel;
+      }
+
+      function withFunction(code, functionIndex) {
+        const [initialAssignment, ...rest] = code.split("\n");
+        const initialCharge = Number(initialAssignment.slice("charge = ".length));
+        const { name, adjustment } = functions[functionIndex % functions.length];
+        const operation = adjustment > 0 ? "+" : "-";
+        const argument = initialCharge - adjustment;
+        return [
+          `def ${name}(value):`,
+          `    return value ${operation} ${Math.abs(adjustment)}`,
+          "",
+          `charge = ${name}(${argument})`,
+          ...rest
+        ].join("\n");
+      }
+
+      function renderQuestion(startingVariant) {
+        const bank = questionsByStep[correct];
+        variant = startingVariant % bank.length;
+        while (clearedQuestions.has(bank[variant])) {
+          variant = (variant + 1) % bank.length;
+        }
+        question = bank[variant];
+        get("step").textContent = `${sectionLabel} · ${correct} of ${correctRequired} correct`;
+        get("code").textContent = hardMode && correct === correctRequired - 1
+          ? withFunction(question.code, variant)
+          : question.code;
+        answer.value = "";
+      }
+
+      function start() {
+        correct = 0;
+        misses = 0;
+        clearedQuestions.clear();
+        hardMode = hard.checked;
+        sectionLabel = section.selectedOptions[0].textContent;
+        const bank = sections[section.value];
+        questionsByStep = [bank[hardMode ? bank.length - 1 : securityGame.seed % bank.length]];
+        firstVariant = Math.floor(securityGame.seed / bank.length) % questionsByStep[0].length;
+        renderQuestion(firstVariant);
+        show(trial);
+        answer.focus();
+      }
+
+      function submitAnswer() {
+        if (trial.hidden || answer.readOnly) return;
+        const value = answer.value.trim().toUpperCase();
+        if (!value) {
+          answer.focus();
+          return;
+        }
+        if (value !== question.output) {
+          failureSymbol.textContent = failureSymbols[misses % failureSymbols.length];
+          misses += 1;
+          answer.value = "";
+          answer.readOnly = true;
+          submit.disabled = true;
+          questionPanel.inert = true;
+          failure.hidden = false;
+          announcement.textContent = "Incorrect.";
+          setTimeout(() => {
+            renderQuestion(variant + 1);
+            answer.readOnly = false;
+            submit.disabled = false;
+            questionPanel.inert = false;
+            failure.hidden = true;
+            announcement.textContent = "";
+            if (!trial.hidden) answer.focus();
+          }, retryDelayMs);
+          return;
+        }
+        clearedQuestions.add(question);
+        correct += 1;
+        if (correct < correctRequired) {
+          renderQuestion(firstVariant + correct);
+          answer.focus();
+          return;
+        }
+        get("result").textContent = `${correct} correct · ${misses} ${misses === 1 ? "miss" : "misses"}`;
+        show(done);
+        securityGame.complete();
+        get("again").focus();
+      }
+
+      answer.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.code !== "NumpadEnter") return;
+        if (event.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) submitAnswer();
+      });
+      submit.addEventListener("click", submitAnswer);
+      section.value = securityGame.section === "mee-maw" ? "mee" : securityGame.section;
+      hard.checked = securityGame.hard;
+      get("start").addEventListener("click", start);
+      get("again").addEventListener("click", () => {
+        firstVariant = (firstVariant + 1) % questionsByStep[0].length;
+        show(intro);
+        section.focus();
+      });
+      get("away").addEventListener("click", () => {
+        show(paused);
+        get("resume").focus();
+      });
+      get("resume").addEventListener("click", () => {
+        show(trial);
+        if (!answer.readOnly) answer.focus();
+      });
+    })();
+  </script>
+</section>
+
+</body></html>

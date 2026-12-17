@@ -1,0 +1,663 @@
+{
+  "nodes": [
+    {
+      "id": "Entry",
+      "role": "Entry",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "J1",
+      "role": "Junction",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "Pub",
+      "role": "PremiumPub",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "SWSEC",
+      "role": "Security",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "A",
+      "role": "Override",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "NWJ",
+      "role": "Junction",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "DEC",
+      "role": "Decoding",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "DEC5",
+      "role": "Decoding",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "SEC4",
+      "role": "Security",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "B",
+      "role": "Override",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "J6",
+      "role": "Junction",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "Vendor",
+      "role": "SpecialVendor",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "CO2",
+      "role": "Combat",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "SEC5",
+      "role": "Security",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "C",
+      "role": "Override",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "J8",
+      "role": "Junction",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "SEC",
+      "role": "Security",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "CO9",
+      "role": "Combat",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "CO8",
+      "role": "Combat",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "CO1",
+      "role": "Combat",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "MIDDEC",
+      "role": "Decoding",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "Gate",
+      "role": "FinalGate",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "CO3",
+      "role": "Combat",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "DEC2",
+      "role": "Decoding",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "SEC2",
+      "role": "Security",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "CO4",
+      "role": "Combat",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "DEC3",
+      "role": "Decoding",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "CO5",
+      "role": "Combat",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "VD",
+      "role": "Decoding",
+      "depth": 0,
+      "lane": 0
+    },
+    {
+      "id": "VS",
+      "role": "Security",
+      "depth": 0,
+      "lane": 0
+    }
+  ],
+  "links": [
+    {
+      "from": "Entry",
+      "to": "J1"
+    },
+    {
+      "from": "J1",
+      "to": "Entry"
+    },
+    {
+      "from": "J1",
+      "to": "Pub"
+    },
+    {
+      "from": "Pub",
+      "to": "J1"
+    },
+    {
+      "from": "Pub",
+      "to": "SWSEC"
+    },
+    {
+      "from": "SWSEC",
+      "to": "Pub"
+    },
+    {
+      "from": "SWSEC",
+      "to": "A"
+    },
+    {
+      "from": "A",
+      "to": "SWSEC"
+    },
+    {
+      "from": "NWJ",
+      "to": "DEC"
+    },
+    {
+      "from": "DEC",
+      "to": "NWJ"
+    },
+    {
+      "from": "DEC",
+      "to": "DEC5"
+    },
+    {
+      "from": "DEC5",
+      "to": "DEC"
+    },
+    {
+      "from": "DEC5",
+      "to": "SEC4"
+    },
+    {
+      "from": "SEC4",
+      "to": "DEC5"
+    },
+    {
+      "from": "SEC4",
+      "to": "B"
+    },
+    {
+      "from": "B",
+      "to": "SEC4"
+    },
+    {
+      "from": "J6",
+      "to": "Vendor"
+    },
+    {
+      "from": "Vendor",
+      "to": "J6"
+    },
+    {
+      "from": "Vendor",
+      "to": "CO2"
+    },
+    {
+      "from": "CO2",
+      "to": "Vendor"
+    },
+    {
+      "from": "CO2",
+      "to": "SEC5"
+    },
+    {
+      "from": "SEC5",
+      "to": "CO2"
+    },
+    {
+      "from": "J8",
+      "to": "SEC"
+    },
+    {
+      "from": "SEC",
+      "to": "J8"
+    },
+    {
+      "from": "CO9",
+      "to": "Entry"
+    },
+    {
+      "from": "Entry",
+      "to": "CO9"
+    },
+    {
+      "from": "J1",
+      "to": "CO9"
+    },
+    {
+      "from": "CO9",
+      "to": "J1"
+    },
+    {
+      "from": "J1",
+      "to": "CO8"
+    },
+    {
+      "from": "CO8",
+      "to": "J1"
+    },
+    {
+      "from": "NWJ",
+      "to": "CO1"
+    },
+    {
+      "from": "CO1",
+      "to": "NWJ"
+    },
+    {
+      "from": "CO1",
+      "to": "CO8"
+    },
+    {
+      "from": "CO8",
+      "to": "CO1"
+    },
+    {
+      "from": "MIDDEC",
+      "to": "SEC5"
+    },
+    {
+      "from": "SEC5",
+      "to": "MIDDEC"
+    },
+    {
+      "from": "MIDDEC",
+      "to": "J8"
+    },
+    {
+      "from": "J8",
+      "to": "MIDDEC"
+    },
+    {
+      "from": "SEC4",
+      "to": "CO3"
+    },
+    {
+      "from": "CO3",
+      "to": "SEC4"
+    },
+    {
+      "from": "CO3",
+      "to": "DEC2"
+    },
+    {
+      "from": "DEC2",
+      "to": "CO3"
+    },
+    {
+      "from": "DEC2",
+      "to": "SEC2"
+    },
+    {
+      "from": "SEC2",
+      "to": "DEC2"
+    },
+    {
+      "from": "CO1",
+      "to": "SEC2"
+    },
+    {
+      "from": "SEC2",
+      "to": "CO1"
+    },
+    {
+      "from": "SEC2",
+      "to": "CO4"
+    },
+    {
+      "from": "CO4",
+      "to": "SEC2"
+    },
+    {
+      "from": "CO4",
+      "to": "DEC3"
+    },
+    {
+      "from": "DEC3",
+      "to": "CO4"
+    },
+    {
+      "from": "DEC3",
+      "to": "MIDDEC"
+    },
+    {
+      "from": "MIDDEC",
+      "to": "DEC3"
+    },
+    {
+      "from": "CO8",
+      "to": "CO5"
+    },
+    {
+      "from": "CO5",
+      "to": "CO8"
+    },
+    {
+      "from": "CO5",
+      "to": "J8"
+    },
+    {
+      "from": "J8",
+      "to": "CO5"
+    },
+    {
+      "from": "VD",
+      "to": "Vendor"
+    },
+    {
+      "from": "Vendor",
+      "to": "VD"
+    },
+    {
+      "from": "Vendor",
+      "to": "VS"
+    },
+    {
+      "from": "VS",
+      "to": "Vendor"
+    },
+    {
+      "from": "VS",
+      "to": "CO2"
+    },
+    {
+      "from": "CO2",
+      "to": "VS"
+    },
+    {
+      "from": "A",
+      "to": "CO1"
+    },
+    {
+      "from": "CO1",
+      "to": "A"
+    },
+    {
+      "from": "B",
+      "to": "Vendor"
+    },
+    {
+      "from": "Vendor",
+      "to": "B"
+    },
+    {
+      "from": "C",
+      "to": "MIDDEC"
+    },
+    {
+      "from": "MIDDEC",
+      "to": "C"
+    },
+    {
+      "from": "C",
+      "to": "SEC"
+    },
+    {
+      "from": "SEC",
+      "to": "C"
+    },
+    {
+      "from": "CO8",
+      "to": "J8"
+    },
+    {
+      "from": "J8",
+      "to": "CO8"
+    },
+    {
+      "from": "CO8",
+      "to": "J6"
+    },
+    {
+      "from": "J6",
+      "to": "CO8"
+    },
+    {
+      "from": "NWJ",
+      "to": "DEC5"
+    },
+    {
+      "from": "DEC5",
+      "to": "NWJ"
+    },
+    {
+      "from": "B",
+      "to": "VD"
+    },
+    {
+      "from": "VD",
+      "to": "B"
+    },
+    {
+      "from": "J6",
+      "to": "CO2"
+    },
+    {
+      "from": "CO2",
+      "to": "J6"
+    },
+    {
+      "from": "SWSEC",
+      "to": "CO5"
+    },
+    {
+      "from": "CO5",
+      "to": "SWSEC"
+    },
+    {
+      "from": "CO5",
+      "to": "J6"
+    },
+    {
+      "from": "J6",
+      "to": "CO5"
+    },
+    {
+      "from": "CO9",
+      "to": "J8"
+    },
+    {
+      "from": "J8",
+      "to": "CO9"
+    },
+    {
+      "from": "CO1",
+      "to": "Gate"
+    },
+    {
+      "from": "B",
+      "to": "Gate"
+    }
+  ],
+  "challengeOrigins": [
+    "CO1"
+  ],
+  "layout": {
+    "Entry": {
+      "x": 465,
+      "y": 746
+    },
+    "J1": {
+      "x": 303,
+      "y": 714
+    },
+    "Pub": {
+      "x": 133,
+      "y": 669
+    },
+    "SWSEC": {
+      "x": 92,
+      "y": 532
+    },
+    "A": {
+      "x": 64,
+      "y": 388
+    },
+    "NWJ": {
+      "x": 98,
+      "y": 266
+    },
+    "DEC": {
+      "x": 199,
+      "y": 142
+    },
+    "DEC5": {
+      "x": 314,
+      "y": 108
+    },
+    "SEC4": {
+      "x": 483,
+      "y": 76
+    },
+    "B": {
+      "x": 602,
+      "y": 63
+    },
+    "J6": {
+      "x": 825,
+      "y": 238
+    },
+    "Vendor": {
+      "x": 891,
+      "y": 213
+    },
+    "CO2": {
+      "x": 915,
+      "y": 340
+    },
+    "SEC5": {
+      "x": 891,
+      "y": 420
+    },
+    "C": {
+      "x": 837,
+      "y": 559
+    },
+    "J8": {
+      "x": 710,
+      "y": 561
+    },
+    "SEC": {
+      "x": 632,
+      "y": 694
+    },
+    "CO9": {
+      "x": 557,
+      "y": 684
+    },
+    "CO8": {
+      "x": 350,
+      "y": 533
+    },
+    "CO1": {
+      "x": 271,
+      "y": 265
+    },
+    "MIDDEC": {
+      "x": 746,
+      "y": 367
+    },
+    "Gate": {
+      "x": 484,
+      "y": 4
+    },
+    "CO3": {
+      "x": 457,
+      "y": 149
+    },
+    "DEC2": {
+      "x": 408,
+      "y": 230
+    },
+    "SEC2": {
+      "x": 388,
+      "y": 320
+    },
+    "CO4": {
+      "x": 503,
+      "y": 349
+    },
+    "DEC3": {
+      "x": 632,
+      "y": 390
+    },
+    "CO5": {
+      "x": 490,
+      "y": 593
+    },
+    "VD": {
+      "x": 909,
+      "y": 139
+    },
+    "VS": {
+      "x": 974,
+      "y": 248
+    }
+  }
+}

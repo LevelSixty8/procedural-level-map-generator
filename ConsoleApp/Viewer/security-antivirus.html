@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tower Security · Antivirus</title>
+  <link rel="stylesheet" href="/security-game.css">
+  <script src="/security-game.js"></script>
+  <style>
+    #grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; width: min(100%, 300px); margin: 6px auto; }
+    #grid > span { display: grid; place-items: center; aspect-ratio: 1; background: var(--muted); }
+    #grid [data-kind="wall"] { background: var(--border); }
+    #grid [data-kind="player"] { color: var(--primary); }
+    #grid [data-kind="patrol"], #grid [data-kind="tail"] { color: var(--destructive); }
+    #grid [data-warning="true"] { outline: 1px dashed var(--destructive); outline-offset: -2px; }
+    #grid [data-danger="true"] { box-shadow: inset 0 0 0 1px var(--destructive); }
+    #antivirus { display: grid; }
+    #field, #failure { grid-area: 1 / 1; }
+    #failure { display: grid; place-items: center; color: var(--destructive); font-size: 4rem; font-variant-emoji: text; }
+    #field[inert] { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <section class="card" id="antivirus" aria-label="Antivirus">
+    <div id="field" tabindex="0">
+      <div class="viz-row">
+        <button class="btn btn-primary" id="start" type="button">Start level</button>
+        <span class="tabular-nums" id="score">0 of 2 captured</span>
+      </div>
+      <div id="grid" role="img" aria-label="Antivirus grid"></div>
+      <p class="text-small" id="status" role="status">Use WASD or the arrow keys to move.</p>
+      <div class="viz-row" aria-label="Movement controls" role="group">
+        <button class="btn" type="button" data-key="ArrowLeft" aria-label="Move left" disabled>←</button>
+        <button class="btn" type="button" data-key="ArrowUp" aria-label="Move up" disabled>↑</button>
+        <button class="btn" type="button" data-key="ArrowDown" aria-label="Move down" disabled>↓</button>
+        <button class="btn" type="button" data-key="ArrowRight" aria-label="Move right" disabled>→</button>
+      </div>
+    </div>
+    <div id="failure" hidden role="status" aria-label="Patrol contact"></div>
+  </section>
+  <script>
+    (() => {
+      const grid = document.querySelector("#grid");
+      const field = document.querySelector("#field");
+      const start = document.querySelector("#start");
+      const score = document.querySelector("#score");
+      const status = document.querySelector("#status");
+      const failure = document.querySelector("#failure");
+      const buttons = [...document.querySelectorAll("[data-key]")];
+      const cells = Array.from({ length: 81 }, () => grid.appendChild(document.createElement("span")));
+      const directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowRight: [1, 0] };
+      const aliases = { KeyA: "ArrowLeft", KeyW: "ArrowUp", KeyS: "ArrowDown", KeyD: "ArrowRight" };
+      const tier = ["krateros", "sophos", "dolomedes", "mee-maw"].indexOf(securityGame.section);
+      const lanes = (securityGame.hard ? [[3], [3], [2, 6], [2, 6]] : [[], [3], [3], [2, 6]])[tier];
+      const tailLength = (securityGame.hard ? [1, 2, 2, 2] : [0, 1, 2, 2])[tier];
+      const gates = (securityGame.hard ? [[], [[2, 2, 6]], [[3, 1, 6]], [[3, 1, 6], [5, 2, 7]]] : [[], [], [], []])[tier];
+      const walls = new Set();
+      for (const [row, left, right] of gates)
+        for (let col = 0; col < 9; col++)
+          if (col !== left && col !== right) walls.add(row * 9 + col);
+      const fixedWalls = new Set(walls);
+      const symbols = ["✕", "☹︎", "…?"];
+      const held = new Set();
+      let phase = "ready";
+      let state, player, viruses, patrols, direction, nextMove;
+      let failures = 0;
+
+      function random(max) {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return Math.floor(state / 4294967296 * max);
+      }
+
+      function offset(cell, [dx, dy]) {
+        const x = cell % 9 + dx, y = Math.floor(cell / 9) + dy;
+        return x >= 0 && x < 9 && y >= 0 && y < 9 ? y * 9 + x : -1;
+      }
+
+      function neighbours(cell) {
+        return Object.values(directions).map(dir => offset(cell, dir)).filter(next => next >= 0 && !walls.has(next));
+      }
+
+      function distance(a, b) {
+        return Math.abs(a % 9 - b % 9) + Math.abs(Math.floor(a / 9) - Math.floor(b / 9));
+      }
+
+      function chooseSpawn(side, occupied) {
+        const options = cells.map((_, cell) => cell).filter(cell =>
+          !walls.has(cell) && !occupied.includes(cell) && !lanes.includes(Math.floor(cell / 9)) &&
+          Math.abs(cell % 9 - 4) >= 2 && (cell % 9 < 4) === (side === 0) &&
+          distance(cell, 40) >= 3);
+        return options[random(options.length)];
+      }
+
+      function reachableOpenCells() {
+        const seen = new Set([40]);
+        const frontier = [40];
+        while (frontier.length) {
+          for (const cell of neighbours(frontier.pop())) {
+            if (seen.has(cell)) continue;
+            seen.add(cell);
+            frontier.push(cell);
+          }
+        }
+        return seen.size === 81 - walls.size;
+      }
+
+      function seedBlockedTiles() {
+        walls.clear();
+        for (const cell of fixedWalls) walls.add(cell);
+        const requested = securityGame.hard ? 6 : 4;
+        const options = Array.from({ length: 81 }, (_, cell) => cell).filter(cell =>
+          !walls.has(cell) && cell !== 40 && distance(cell, 40) >= 2 &&
+          !lanes.includes(Math.floor(cell / 9)) &&
+          !gates.some(([row]) => row === Math.floor(cell / 9)));
+        for (let i = options.length - 1; i > 0; i--) {
+          const j = random(i + 1);
+          [options[i], options[j]] = [options[j], options[i]];
+        }
+        let added = 0;
+        for (const cell of options) {
+          if (added >= requested) break;
+          walls.add(cell);
+          if (reachableOpenCells() && neighbours(cell).length >= 1) added++;
+          else walls.delete(cell);
+        }
+      }
+
+      function reset(now) {
+        state = securityGame.seed;
+        seedBlockedTiles();
+        player = 40;
+        direction = null;
+        held.clear();
+        nextMove = now;
+        const first = chooseSpawn(0, []);
+        viruses = [{ cell: first, mark: "!", rate: 1000 / 3.2, at: now + 1000 / 3.2, predictive: false },
+          { cell: chooseSpawn(1, [first]), mark: "▲", rate: 1000 / 2.4, at: now + 1000 / 2.4, predictive: true }];
+        patrols = lanes.map((row, index) => {
+          const step = index % 2 === 0 ? 1 : -1;
+          return { cell: row * 9 + (step > 0 ? 0 : 8), step, at: now + 750, tail: [] };
+        });
+      }
+
+      function nextPatrol(patrol) {
+        const local = patrol.cell % 9 + patrol.step;
+        return local >= 0 && local <= 8 ? patrol.cell + patrol.step : patrol.cell - patrol.step;
+      }
+
+      function paint(now) {
+        const board = cells.map((_, cell) => walls.has(cell) ? ["wall", ""] : ["open", ""]);
+        const danger = new Set();
+        const warnings = new Set();
+        for (const patrol of patrols) {
+          if (patrol.at - now <= 250) warnings.add(nextPatrol(patrol));
+          for (const cell of patrol.tail) {
+            board[cell] = ["tail", "·"];
+            danger.add(cell);
+          }
+          board[patrol.cell] = ["patrol", "■"];
+          danger.add(patrol.cell);
+        }
+        for (const virus of viruses) board[virus.cell] = ["virus", virus.mark];
+        board[player] = ["player", "◉"];
+        cells.forEach((cell, index) => {
+          const [kind, mark] = board[index];
+          cell.dataset.kind = kind;
+          cell.dataset.warning = String(warnings.has(index));
+          cell.dataset.danger = String(danger.has(index));
+          cell.textContent = mark;
+        });
+        score.textContent = `${2 - viruses.length} of 2 captured`;
+      }
+
+      function resolve() {
+        if (patrols.some(patrol => patrol.cell === player || patrol.tail.includes(player))) {
+          phase = "failed";
+          field.inert = true;
+          failure.hidden = false;
+          failure.textContent = symbols[failures++ % symbols.length];
+          setTimeout(() => {
+            field.inert = false;
+            failure.hidden = true;
+            begin();
+          }, 3000);
+          return;
+        }
+        viruses = viruses.filter(virus => virus.cell !== player);
+        if (viruses.length === 0) {
+          phase = "cleared";
+          status.textContent = "Antivirus clear.";
+          for (const button of buttons) button.disabled = true;
+          securityGame.complete();
+        }
+      }
+
+      function move(key, now) {
+        if (phase !== "running" || now < nextMove) return;
+        direction = directions[key];
+        nextMove = now + 155;
+        const next = offset(player, direction);
+        if (next >= 0 && !walls.has(next)) player = next;
+        resolve();
+      }
+
+      function flee(virus, now) {
+        let threat = player;
+        if (virus.predictive && direction) {
+          for (let i = 0; i < 2; i++) {
+            const projected = offset(threat, direction);
+            if (projected < 0 || walls.has(projected)) break;
+            threat = projected;
+          }
+        }
+        const options = neighbours(virus.cell).filter(cell => cell !== player &&
+          !viruses.some(other => other !== virus && other.cell === cell));
+        let best = -Infinity;
+        for (const cell of options) {
+          const escapes = neighbours(cell).length;
+          const value = distance(cell, threat) * 4 + escapes * 1.5 + random(3) - Number(escapes <= 2) * 4;
+          if (value <= best) continue;
+          best = value;
+          virus.next = cell;
+        }
+        if (options.length) virus.cell = virus.next;
+        virus.at = now + virus.rate;
+      }
+
+      function frame(now) {
+        if (phase !== "running") return;
+        const key = [...held].pop();
+        if (key) move(key, now);
+        if (phase !== "running") { paint(now); return; }
+        for (const virus of viruses)
+          if (now >= virus.at) flee(virus, now);
+        for (const patrol of patrols)
+          if (now >= patrol.at) {
+            const next = nextPatrol(patrol);
+            patrol.tail = [patrol.cell, ...patrol.tail].slice(0, tailLength);
+            patrol.step = next - patrol.cell;
+            patrol.cell = next;
+            patrol.at = now + 750;
+          }
+        resolve();
+        paint(now);
+        if (phase === "running") requestAnimationFrame(frame);
+      }
+
+      function begin() {
+        reset(performance.now());
+        phase = "running";
+        start.hidden = true;
+        for (const button of buttons) button.disabled = false;
+        field.focus();
+        requestAnimationFrame(frame);
+      }
+
+      start.addEventListener("click", begin);
+      for (const button of buttons) button.addEventListener("click", () => {
+        move(button.dataset.key, performance.now());
+        paint(performance.now());
+        field.focus();
+      });
+      window.addEventListener("keydown", event => {
+        const key = aliases[event.code] ?? event.code;
+        if (!directions[key] || phase !== "running" || event.altKey || event.metaKey || event.ctrlKey) return;
+        event.preventDefault();
+        held.add(key);
+        if (!event.repeat) move(key, performance.now());
+      });
+      window.addEventListener("keyup", event => held.delete(aliases[event.code] ?? event.code));
+      window.addEventListener("blur", () => held.clear());
+      reset(0);
+      paint(0);
+    })();
+  </script>
+</body>
+</html>

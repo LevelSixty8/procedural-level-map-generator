@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Security</title><link rel="stylesheet" href="/security-game.css">
+<script src="/security-game.js"></script></head><body>
+<section id="tower-relay-precision" aria-label="Seeded Terminal Relay playtest">
+  <style>
+    #tower-relay-precision [hidden] { display: none !important; }
+    #tower-relay-precision .sr-panel { display: grid; }
+    #tower-relay-precision .sr-play, #tower-relay-precision .sr-failure { grid-area: 1 / 1; min-inline-size: 0; }
+    #tower-relay-precision .sr-play[inert] { visibility: hidden; }
+    #tower-relay-precision .sr-failure { display: grid; place-items: center; }
+    #tower-relay-precision .sr-symbol { transform: scale(5); font-variant-emoji: text; }
+    #tower-relay-precision h2 { margin: 0; }
+    #tower-relay-precision .sr-heading { justify-content: space-between; gap: 0.5rem; }
+    #tower-relay-precision .sr-stats, #tower-relay-precision .sr-controls { gap: 0.45rem; }
+    #tower-relay-precision .sr-settings { gap: 0.65rem; align-items: end; margin: 0.6rem 0; }
+    #tower-relay-precision .sr-section { min-inline-size: 8rem; flex: 1 1 8rem; }
+    #tower-relay-precision .sr-seed { inline-size: 8rem; }
+    #tower-relay-precision .sr-board {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 760 / 232;
+      margin: 0.65rem 0 0.4rem;
+      border-radius: 0.3rem;
+      background: var(--muted);
+    }
+    #tower-relay-precision .sr-board:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+    #tower-relay-precision .sr-platform, #tower-relay-precision .sr-track, #tower-relay-precision .sr-station,
+    #tower-relay-precision .sr-player { position: absolute; pointer-events: none; }
+    #tower-relay-precision .sr-platform {
+      block-size: 5.6%;
+      min-block-size: 5px;
+      background: var(--muted-foreground);
+      border-top: 2px solid var(--foreground);
+    }
+    #tower-relay-precision .sr-platform[data-route="station"] { block-size: 35%; }
+    #tower-relay-precision .sr-platform[data-route="pillar"] { bottom: 0; block-size: auto; }
+    #tower-relay-precision .sr-platform[data-route="firewall"] {
+      background: var(--destructive);
+      border-color: var(--destructive);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--destructive) 45%, transparent);
+    }
+    #tower-relay-precision .sr-platform[data-route="high"],
+    #tower-relay-precision .sr-platform[data-route="shuttle"] {
+      background: var(--accent);
+      border: 1px solid var(--foreground);
+      border-top: 2px solid var(--foreground);
+    }
+    #tower-relay-precision .sr-track { border-top: 1px dashed var(--muted-foreground); margin-top: 5px; }
+    #tower-relay-precision .sr-player {
+      width: 2.37%;
+      min-inline-size: 6px;
+      height: 9.48%;
+      border: 1px solid var(--background);
+      border-radius: 0.15rem;
+      background: var(--foreground);
+      transform: translate(-50%, -100%);
+    }
+    #tower-relay-precision .sr-player[data-signal="true"]::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: 25%;
+      inset-block-start: -42%;
+      width: 50%;
+      aspect-ratio: 1;
+      transform: rotate(45deg);
+      background: var(--primary);
+      border: 1px solid var(--background);
+    }
+    #tower-relay-precision .sr-station {
+      inset-block-start: 43%;
+      padding: 0.1rem 0.35rem;
+      border: 1px solid var(--muted-foreground);
+      border-radius: 0.2rem;
+      background: var(--background);
+      color: var(--foreground);
+    }
+    #tower-relay-precision .sr-station[data-target="true"] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+    #tower-relay-precision .sr-origin { inset-inline-start: 2%; }
+    #tower-relay-precision .sr-destination { inset-inline-end: 2%; }
+    #tower-relay-precision .sr-status, #tower-relay-precision .sr-keys { margin: 0 0 0.4rem; }
+    #tower-relay-precision .sr-controls [data-move] { touch-action: none; }
+  </style>
+  <div class="card sr-panel">
+    <div class="sr-play" data-play>
+      <div class="viz-row sr-heading">
+        <h2>Terminal Relay</h2>
+        <div class="viz-row sr-stats text-small tabular-nums">
+          <span data-current-seed>Seed 42</span>
+          <span data-falls>0 of 3 falls</span>
+          <span data-time>0.0 s</span>
+        </div>
+      </div>
+      <form class="viz-row sr-settings" data-settings>
+        <div class="sr-section">
+          <label class="form-label" for="srp-tower-section">Tower section</label>
+          <select class="form-select" id="srp-tower-section" data-section>
+            <option value="krateros">Krateros</option>
+            <option value="sophos">Sophos</option>
+            <option value="dolomedes">Dolomedes</option>
+            <option value="mee-maw">Mee Maw</option>
+          </select>
+        </div>
+        <div class="sr-seed">
+          <label class="form-label" for="srp-seed-number">Seed</label>
+          <input class="form-control" id="srp-seed-number" type="number" min="0" max="4294967295" step="1" value="42" required data-seed>
+        </div>
+        <button class="btn" type="submit">Apply seed</button>
+        <button class="btn" type="button" data-next-seed>Next seed</button>
+      </form>
+      <div class="viz-row sr-controls" role="group" aria-label="Difficulty">
+        <button class="btn" type="button" data-standard aria-pressed="true">Standard</button>
+        <button class="btn" type="button" data-hard aria-pressed="false">Hard</button>
+      </div>
+      <div class="sr-board" tabindex="0" role="group" aria-label="Platform course from the terminal to the relay" data-board>
+        <div data-platforms aria-hidden="true"></div>
+        <span class="sr-station sr-origin text-small" data-origin aria-hidden="true">Terminal</span>
+        <span class="sr-station sr-destination text-small" data-relay data-target="true" aria-hidden="true">Relay</span>
+        <div class="sr-player" aria-hidden="true" data-player></div>
+      </div>
+      <p class="text-small sr-status" role="status" data-status>Reach the relay to connect the terminal.</p>
+      <p class="text-small sr-keys">A/D or ←/→ to move. Space to jump.</p>
+      <div class="viz-row sr-controls">
+        <button class="btn btn-primary" type="button" data-start>Start</button>
+        <button class="btn" type="button" data-move="left" aria-label="Move left" disabled>←</button>
+        <button class="btn" type="button" data-move="right" aria-label="Move right" disabled>→</button>
+        <button class="btn" type="button" data-jump disabled>Jump</button>
+      </div>
+    </div>
+    <div class="sr-failure text-destructive" data-failure hidden>
+      <span class="sr-symbol" data-symbol aria-hidden="true"></span>
+    </div>
+  </div>
+  <span class="sr-only" role="status" data-alert></span>
+  <script>
+    (() => {
+      const root = document.getElementById("tower-relay-precision");
+      const get = name => root.querySelector(`[data-${name}]`);
+      const board = get("board");
+      const tileLayer = get("platforms");
+      const player = get("player");
+      const start = get("start");
+      const jump = get("jump");
+      const section = get("section");
+      const seedInput = get("seed");
+      const standard = get("standard");
+      const hard = get("hard");
+      const moveButtons = [...root.querySelectorAll("[data-move]")];
+      const status = get("status");
+      const timeDisplay = get("time");
+      const fallDisplay = get("falls");
+      const currentSeed = get("current-seed");
+      const origin = get("origin");
+      const relay = get("relay");
+      const play = get("play");
+      const failure = get("failure");
+      const alert = get("alert");
+      const symbols = ["✕", "☹︎", "…?"];
+      const width = 760;
+      const height = 232;
+      const floorY = 168;
+      const terminalX = 42;
+      const relayX = 718;
+      const maxSeed = 4294967295;
+      const stepSeconds = 1 / 120;
+      const moveSpeed = 270;
+      const jumpSpeed = 410;
+      const gravity = 970;
+      const sections = ["krateros", "sophos", "dolomedes", "mee-maw"];
+      const directions = new Map([["KeyA", "left"], ["ArrowLeft", "left"], ["KeyD", "right"], ["ArrowRight", "right"]]);
+      const jumpKeys = new Set(["Space", "KeyW", "ArrowUp"]);
+      const keys = new Map();
+      const pointers = new Map();
+      let phase = "ready";
+      let hardMode = securityGame.hard;
+      let carrying = false;
+      let seed = securityGame.seed;
+      let course;
+      let route;
+      let tiles;
+      let x;
+      let y;
+      let vy;
+      let grounded;
+      let coyote;
+      let jumpBuffer;
+      let elapsed;
+      let falls;
+      let failures;
+      let pastFrame;
+      let accumulator;
+      let frameId = null;
+
+      function seededRange(initialState) {
+        let state = initialState >>> 0;
+        return (min, max) => {
+          state = (state + 0x6d2b79f5) >>> 0;
+          let bits = Math.imul(state ^ (state >>> 15), 1 | state);
+          bits ^= bits + Math.imul(bits ^ (bits >>> 7), 61 | bits);
+          const unit = ((bits ^ (bits >>> 14)) >>> 0) / 4294967296;
+          return min + Math.floor(unit * (max - min + 1));
+        };
+      }
+
+      function platform(left, right, top, kind = "fixed") {
+        return { left, width: right - left, top, kind };
+      }
+
+      function highShortcut(left, width, top, terminalEdge, relayEdge) {
+        const gap = Math.max(left - terminalEdge, relayEdge - left - width);
+        // Allow players to take off and land inside the edges in either direction.
+        const seconds = (gap + 15) / moveSpeed;
+        const jumpY = floorY - jumpSpeed * seconds + gravity * seconds * (seconds + stepSeconds) / 2;
+        return platform(left, left + width, Math.max(top, Math.ceil(jumpY) + 3), "high");
+      }
+
+      function buildCourse(sectionName, layoutSeed) {
+        const index = sections.indexOf(sectionName);
+        const draw = seededRange(layoutSeed ^ Math.imul(index + 1, 0x9e3779b9));
+        const inset = [9, 9, 11, 12][index];
+        const leftEdge = (index === 3 ? draw(197, 215) : draw(183, 205)) - inset;
+        const rightEdge = (index === 3 ? draw(548, 570) : draw(554, 577)) + inset;
+        const terminal = platform(0, leftEdge, floorY, "station");
+        const destination = platform(rightEdge, width, floorY, "station");
+        const path = (...interior) => [terminal, ...interior, destination];
+        if (index === 0) {
+          const layout = ["gaps", "pillars", "firewall"][layoutSeed % 3];
+          if (layout === "pillars") {
+            const firstLeft = draw(260, 278);
+            const secondLeft = draw(412, 434);
+            const first = platform(firstLeft, firstLeft + draw(56, 68), draw(133, 145), "pillar");
+            const second = platform(secondLeft, secondLeft + draw(54, 66), draw(110, 124), "pillar");
+            return {
+              outbound: path(first, second),
+              inbound: path(first, { ...second, top: second.top - 8 }),
+              hint: "Use both pillars to cross.",
+              returnHint: "The taller pillar rose."
+            };
+          }
+          if (layout === "firewall") {
+            const pad = platform(draw(275, 294), draw(482, 499), draw(143, 152));
+            const left = draw(369, 393);
+            const blocker = { ...platform(left, left + draw(18, 23),
+              pad.top - draw(39, 45), "firewall"), bottom: pad.top };
+            return {
+              outbound: path(pad, blocker),
+              inbound: path(pad, { ...blocker, top: blocker.top - 8 }),
+              hint: "Jump over the firewall. Touching it restarts the whole route.",
+              returnHint: "The firewall rose."
+            };
+          }
+          const pad = platform(draw(271, 310) + 9, draw(449, 484) - 9, draw(132, 166));
+          return {
+            outbound: path(pad),
+            inbound: path({ ...pad, top: pad.top - 27 }),
+            hint: "Jump across both gaps.",
+            returnHint: "The middle platform rose."
+          };
+        }
+        const raisedLeft = index === 3 && draw(0, 1) === 0;
+        const leftPad = platform(leftEdge + draw(49, 67) + 13, leftEdge + draw(139, 158) + 1,
+          raisedLeft ? draw(153, 167) : draw(177, 192));
+        const rightPad = platform(rightEdge - draw(147, 165) - 1, rightEdge - draw(45, 62) - 13,
+          index === 3 && !raisedLeft ? draw(153, 167) : draw(173, 190));
+        const midpoint = Math.round((leftEdge + rightEdge) / 2);
+        const offset = draw(-7, 7);
+        if (index === 1) {
+          const highWidth = draw(68, 81) - 6;
+          const highLeft = midpoint + offset - Math.floor(highWidth / 2);
+          const high = highShortcut(highLeft, highWidth, draw(114, 126), leftEdge, rightEdge);
+          const extendedLeft = { ...leftPad, width: leftPad.width + 14 };
+          const extendedRight = { ...rightPad, left: rightPad.left - 15, width: rightPad.width + 15 };
+          const guard = { ...platform(rightPad.left + 24, rightPad.left + 43,
+            rightPad.top - 37, "firewall"), bottom: rightPad.top };
+          return {
+            outbound: path(leftPad, rightPad, high, guard),
+            inbound: path(extendedLeft, extendedRight, high, guard),
+            hint: "Lower ledges, firewall, or high shortcut.",
+            returnHint: "The lower ledges extended."
+          };
+        }
+        if (index === 2) {
+          const travel = draw(68, 90);
+          const shuttleWidth = draw(64, 77) - 6;
+          const shuttleLeft = midpoint + offset - Math.floor((travel + shuttleWidth) / 2);
+          const shuttle = {
+            ...platform(shuttleLeft, shuttleLeft + shuttleWidth, draw(115, 127), "shuttle"),
+            motion: { travel, period: draw(2500, 3300) - 300, offset: draw(0, 2400) }
+          };
+          const returnLeft = { ...leftPad, top: leftPad.top - 12, left: leftPad.left + 10 };
+          const returnRight = { ...rightPad, top: rightPad.top - 30, left: rightPad.left - 10 };
+          const guard = { ...platform(leftPad.left + 24, leftPad.left + 43,
+            leftPad.top - 34, "firewall"), bottom: leftPad.top };
+          return {
+            outbound: path(leftPad, rightPad, shuttle, guard),
+            inbound: path(returnLeft, returnRight, shuttle, guard),
+            hint: "Fixed lower ledges, firewall, or moving shortcut.",
+            returnHint: "The fixed ledges shifted."
+          };
+        }
+        const highWidth = draw(53, 64) - 4;
+        const highLeft = midpoint + offset - Math.floor(highWidth / 2);
+        const high = highShortcut(highLeft, highWidth, draw(117, 130), leftEdge, rightEdge);
+        const narrowWidth = highWidth - 8;
+        const narrowLeft = midpoint - offset - Math.floor(narrowWidth / 2);
+        const narrow = highShortcut(narrowLeft, narrowWidth, high.top - 8, leftEdge, rightEdge);
+        const staggeredLeft = { ...leftPad, top: Math.max(146, leftPad.top - 17), width: leftPad.width + 10 };
+        const staggeredRight = { ...rightPad, top: Math.max(143, rightPad.top - 25), left: rightPad.left - 10, width: rightPad.width + 10 };
+        const guard = { ...platform(rightPad.left + 23, rightPad.left + 42,
+          rightPad.top - 34, "firewall"), bottom: rightPad.top };
+        return {
+          outbound: path(leftPad, rightPad, high, guard),
+          inbound: path(staggeredLeft, staggeredRight, narrow, guard),
+          hint: "Staggered ledges and a firewall; upper shortcut available.",
+          returnHint: "The upper ledge narrowed and the lower route shifted."
+        };
+      }
+
+      function leftAt(pad, time) {
+        if (!pad.motion) return pad.left;
+        const { travel, period, offset } = pad.motion;
+        const cycle = (time * 1000 + offset) % period / period;
+        return pad.left + travel * (1 - Math.abs(cycle * 2 - 1));
+      }
+
+      const xPercent = value => `${value / width * 100}%`;
+      const yPercent = value => `${value / height * 100}%`;
+
+      function buildTiles() {
+        route = carrying ? course.inbound : course.outbound;
+        tileLayer.replaceChildren();
+        tiles = route.map(pad => {
+          if (pad.motion) {
+            const track = document.createElement("div");
+            track.className = "sr-track";
+            track.style.left = xPercent(pad.left);
+            track.style.top = yPercent(pad.top);
+            track.style.width = xPercent(pad.width + pad.motion.travel);
+            tileLayer.append(track);
+          }
+          const tile = document.createElement("div");
+          tile.className = "sr-platform";
+          tile.dataset.route = pad.kind;
+          tile.style.width = xPercent(pad.width);
+          tile.style.top = yPercent(pad.top);
+          if (pad.kind === "firewall") tile.style.height = yPercent(pad.bottom - pad.top);
+          tileLayer.append(tile);
+          return tile;
+        });
+      }
+
+      function updateSignals() {
+        origin.dataset.target = String(carrying && phase !== "cleared");
+        relay.dataset.target = String(!carrying && phase !== "cleared");
+        player.dataset.signal = String(carrying && phase !== "cleared");
+      }
+
+      function objective() {
+        if (carrying) return "Bring the signal back to the terminal.";
+        const text = hardMode ? "Reach the relay and bring its signal back." : "Reach the relay to connect the terminal.";
+        return course.hint ? `${text} ${course.hint}` : text;
+      }
+
+      function paint() {
+        route.forEach((pad, index) => { tiles[index].style.left = xPercent(leftAt(pad, elapsed)); });
+        player.style.left = xPercent(x);
+        player.style.top = yPercent(y);
+        timeDisplay.textContent = `${elapsed.toFixed(1)} s`;
+        fallDisplay.textContent = `${falls} of 3 falls`;
+      }
+
+      function releaseControls() {
+        keys.clear();
+        pointers.clear();
+        jumpBuffer = 0;
+      }
+
+      function respawn() {
+        releaseControls();
+        grounded = carrying ? route[route.length - 1] : route[0];
+        x = carrying ? relayX : terminalX;
+        y = grounded.top;
+        vy = coyote = 0;
+        paint();
+      }
+
+      function setMovement(enabled) {
+        for (const button of moveButtons) button.disabled = !enabled;
+        jump.disabled = !enabled;
+      }
+
+      function fall() {
+        falls += 1;
+        respawn();
+        status.textContent = carrying ? "Back at the relay with the signal." : "Back at the terminal. Reach the relay.";
+        if (falls < 3) return;
+        phase = "failed";
+        setMovement(false);
+        play.inert = true;
+        failure.hidden = false;
+        get("symbol").textContent = symbols[failures % symbols.length];
+        failures += 1;
+        alert.textContent = "Three falls. Retrying in three seconds.";
+        setTimeout(() => {
+          falls = 0;
+          play.inert = false;
+          failure.hidden = true;
+          alert.textContent = "";
+          begin();
+        }, 3000);
+      }
+
+      function firewallReset() {
+        falls += 1;
+        carrying = false;
+        buildTiles();
+        respawn();
+        updateSignals();
+        status.textContent = "Firewall hit — returned to the starting terminal. Try another jump or route.";
+        if (falls < 3) return;
+        phase = "failed";
+        setMovement(false);
+        play.inert = true;
+        failure.hidden = false;
+        get("symbol").textContent = symbols[failures++ % symbols.length];
+        alert.textContent = "Three failed attempts. Restarting in three seconds.";
+        setTimeout(() => {
+          falls = 0;
+          play.inert = false;
+          failure.hidden = true;
+          alert.textContent = "";
+          resetRun();
+          begin();
+        }, 3000);
+      }
+
+      function clear() {
+        phase = "cleared";
+        releaseControls();
+        setMovement(false);
+        updateSignals();
+        status.textContent = `Terminal connected in ${elapsed.toFixed(1)} s.`;
+        securityGame.complete();
+        start.textContent = "Play again";
+        start.hidden = false;
+        start.focus();
+      }
+
+      function simulate(dt) {
+        const previousTime = elapsed;
+        elapsed += dt;
+        const held = [...keys.values(), ...pointers.values()];
+        const direction = Number(held.includes("right")) - Number(held.includes("left"));
+        const carry = grounded?.motion ? leftAt(grounded, elapsed) - leftAt(grounded, previousTime) : 0;
+        let nextX = Math.max(9, Math.min(width - 9, x + carry + direction * moveSpeed * dt));
+        const firewall = route.find(pad => pad.kind === "firewall" &&
+          y > pad.top && y - 22 < pad.bottom &&
+          Math.max(x, nextX) + 8 > pad.left &&
+          Math.min(x, nextX) - 8 < pad.left + pad.width);
+        if (firewall) {
+          firewallReset();
+          return;
+        }
+        x = nextX;
+        if (grounded) coyote = 0.085;
+        if (jumpBuffer > 0 && coyote > 0) {
+          vy = -jumpSpeed;
+          coyote = jumpBuffer = 0;
+        }
+        vy += gravity * dt;
+        const nextY = y + vy * dt;
+        grounded = route.find(pad => {
+          if (pad.kind === "firewall") return false;
+          if (y > pad.top || nextY < pad.top) return false;
+          const left = leftAt(pad, elapsed);
+          return x + 7 > left && x - 7 < left + pad.width;
+        });
+        y = grounded ? grounded.top : nextY;
+        if (grounded) vy = 0;
+        if (route.some(pad => pad.kind === "firewall" &&
+          x + 8 > pad.left && x - 8 < pad.left + pad.width &&
+          y > pad.top && y - 22 < pad.bottom)) {
+          firewallReset();
+          return;
+        }
+        coyote = Math.max(0, coyote - dt);
+        jumpBuffer = Math.max(0, jumpBuffer - dt);
+
+        if (y > height + 22) {
+          fall();
+        } else if (grounded && carrying && x <= 75) {
+          clear();
+        } else if (grounded && !carrying && x >= 689) {
+          if (hardMode) {
+            carrying = true;
+            buildTiles();
+            updateSignals();
+            status.textContent = `Signal acquired. ${course.returnHint} Return to the terminal.`;
+          } else {
+            clear();
+          }
+        }
+      }
+
+      function frame(now) {
+        frameId = null;
+        if (phase !== "running") return;
+        accumulator += Math.min((now - pastFrame) / 1000, 0.08);
+        pastFrame = now;
+        while (accumulator >= stepSeconds && phase === "running") {
+          simulate(stepSeconds);
+          accumulator -= stepSeconds;
+        }
+        paint();
+        if (phase === "running") frameId = requestAnimationFrame(frame);
+      }
+
+      function begin() {
+        phase = "running";
+        start.hidden = true;
+        setMovement(true);
+        status.textContent = objective();
+        board.focus();
+        pastFrame = performance.now();
+        accumulator = 0;
+        frameId = requestAnimationFrame(frame);
+      }
+
+      function resetRun() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+        phase = "ready";
+        carrying = false;
+        elapsed = falls = failures = 0;
+        course = buildCourse(section.value, seed);
+        buildTiles();
+        respawn();
+        updateSignals();
+        setMovement(false);
+        start.hidden = false;
+        start.textContent = "Start";
+        status.textContent = objective();
+        currentSeed.textContent = `Seed ${seed}`;
+      }
+
+      function selectDifficulty(useHardMode) {
+        if (phase === "failed" || hardMode === useHardMode) return;
+        hardMode = useHardMode;
+        hard.setAttribute("aria-pressed", String(hardMode));
+        standard.setAttribute("aria-pressed", String(!hardMode));
+        resetRun();
+      }
+
+      function selectSeed(value) {
+        if (phase === "failed" || !Number.isInteger(value) || value < 0 || value > maxSeed) return;
+        seed = value;
+        seedInput.value = String(value);
+        resetRun();
+      }
+
+      get("settings").addEventListener("submit", event => {
+        event.preventDefault();
+        if (seedInput.value !== "") selectSeed(Number(seedInput.value));
+      });
+      get("next-seed").addEventListener("click", () => selectSeed((seed + 1) >>> 0));
+      section.addEventListener("change", () => {
+        if (phase !== "failed") resetRun();
+      });
+      standard.addEventListener("click", () => selectDifficulty(false));
+      hard.addEventListener("click", () => selectDifficulty(true));
+      start.addEventListener("click", () => {
+        if (phase !== "ready" && phase !== "cleared") return;
+        resetRun();
+        begin();
+      });
+      jump.addEventListener("click", () => {
+        if (phase !== "running") return;
+        jumpBuffer = 0.10;
+        board.focus();
+      });
+      for (const button of moveButtons) {
+        button.addEventListener("pointerdown", event => {
+          if (phase !== "running" || event.button !== 0) return;
+          event.preventDefault();
+          pointers.set(event.pointerId, button.dataset.move);
+          button.setPointerCapture(event.pointerId);
+          board.focus();
+        });
+        for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+          button.addEventListener(name, event => pointers.delete(event.pointerId));
+        }
+      }
+      root.addEventListener("keydown", event => {
+        if (phase !== "running" || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+        if (event.target.closest?.("input, select")) return;
+        if (event.target.closest?.("button") && event.code === "Space") return;
+        const direction = directions.get(event.code);
+        const wantsJump = jumpKeys.has(event.code);
+        if (!direction && !wantsJump) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.repeat) return;
+        if (direction) keys.set(event.code, direction);
+        if (wantsJump) jumpBuffer = 0.10;
+      });
+      window.addEventListener("keyup", event => keys.delete(event.code));
+      window.addEventListener("blur", releaseControls);
+      section.value = securityGame.section;
+      resetRun();
+    })();
+  </script>
+</section>
+</body></html>
