@@ -1,7 +1,17 @@
-# Polynomial Processor
+# Polynomial Processor — C++
 
-**Language:** C++
+**Arizona State University coursework | John Johnson**
 
-Academic project involving parsing polynomial expressions, semantic validation and expression processing. Demonstrates structured input handling, correctness checks and numerical evaluation.
+## Technical overview
 
-Earlier recorded test results: 154/154. The project compiled again during the portfolio review; the original full suite was not rerun. Course source and supplied framework are not included.
+An academic language-processing project that parses structured polynomial expressions and program input, validates syntax and semantic constraints, evaluates expressions and supports transformation operations such as combining like terms and expanding polynomial products.
+
+The implementation demonstrates recursive parsing, structured data representations, numerical evaluation and systematic correctness checking.
+
+## Validation
+
+The historical course result was 154/154. On December 29, 2026, the archived implementation compiled privately against the course framework and matched expected outputs on all 34 recovered fixture pairs. That is a fresh subset, not a rerun of the complete historical test suite.
+
+## Source availability
+
+The original source contains explicit instructor redistribution restrictions, including restrictions on derivative files. It is not published here. The original implementation and course fixture set remain available to the author in the private archive pending confirmation of permission to distribute the student work.
